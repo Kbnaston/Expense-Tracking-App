@@ -103,48 +103,6 @@ enum AlertRules {
     }
 }
 
-enum CategoryMapper {
-    /// Maps a Plaid personal-finance category to an entry kind and a built-in category key.
-    /// Plaid amounts are positive for money leaving the account.
-    static func map(primary: String?, detailed: String?, plaidAmount: Double) -> (kind: EntryKind, key: String) {
-        let p = primary ?? ""
-        let d = detailed ?? ""
-
-        switch p {
-        case "INCOME":
-            return (.income, "income")
-        case "TRANSFER_IN", "TRANSFER_OUT":
-            return (.transfer, "other")
-        case "LOAN_PAYMENTS":
-            if d == "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" { return (.transfer, "other") }
-            if d.contains("MORTGAGE") { return (.expense, "housing") }
-            if d.contains("CAR") { return (.expense, "transport") }
-            return (.expense, "utilities")
-        default:
-            break
-        }
-
-        // Money coming in outside of INCOME is a refund or reimbursement.
-        if plaidAmount < 0 { return (.income, "income") }
-
-        let key = switch p {
-        case "FOOD_AND_DRINK": d == "FOOD_AND_DRINK_GROCERIES" ? "groceries" : "dining"
-        case "GENERAL_MERCHANDISE": "shopping"
-        case "TRANSPORTATION": "transport"
-        case "TRAVEL": "travel"
-        case "RENT_AND_UTILITIES": d == "RENT_AND_UTILITIES_RENT" ? "housing" : "utilities"
-        case "HOME_IMPROVEMENT": "housing"
-        case "ENTERTAINMENT":
-            (d == "ENTERTAINMENT_TV_AND_MOVIES" || d == "ENTERTAINMENT_MUSIC_AND_AUDIO") ? "subscriptions" : "entertainment"
-        case "MEDICAL": "health"
-        case "PERSONAL_CARE": "personal"
-        case "GENERAL_SERVICES": "utilities"
-        default: "other"
-        }
-        return (.expense, key)
-    }
-}
-
 struct CategorySpend: Identifiable {
     let category: BudgetCategory?
     let amount: Decimal

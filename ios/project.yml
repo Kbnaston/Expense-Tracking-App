@@ -15,10 +15,6 @@ settings:
     DEVELOPMENT_TEAM: ""          # set your Apple Developer Team ID
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
-packages:
-  LinkKit:
-    url: https://github.com/plaid/plaid-link-ios-spm
-    from: "6.0.0"
 
 targets:
   Budget:
@@ -34,13 +30,10 @@ targets:
         buildPhase: resources
       - path: Budget/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
-    dependencies:
-      - package: LinkKit
     entitlements:
       path: Budget/Budget.entitlements
       properties:
         # Files are encrypted by iOS and unreadable until the phone is first unlocked after boot.
-        # (CompleteUntilFirstUserAuthentication still allows background bank sync.)
         com.apple.developer.default-data-protection: NSFileProtectionCompleteUntilFirstUserAuthentication
     info:
       path: Budget/Info.plist
@@ -56,10 +49,6 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSFaceIDUsageDescription: Budget uses Face ID to keep your financial information private.
         ITSAppUsesNonExemptEncryption: false
-        UIBackgroundModes:
-          - fetch
-        BGTaskSchedulerPermittedIdentifiers:
-          - $(PRODUCT_BUNDLE_IDENTIFIER).refresh
         NSAppTransportSecurity:
           # HTTPS is enforced everywhere; this only allows http://localhost for local development.
           NSAllowsLocalNetworking: true

@@ -4,8 +4,6 @@ import { rateLimit } from "express-rate-limit";
 import { authRouter } from "./auth/routes.js";
 import type { AppContext } from "./context.js";
 import { errorHandler } from "./errors.js";
-import { plaidRouter } from "./plaid/routes.js";
-import { webhookRouter } from "./plaid/webhook.js";
 import { userRouter } from "./user/routes.js";
 
 export function createApp(ctx: AppContext) {
@@ -22,12 +20,8 @@ export function createApp(ctx: AppContext) {
     res.json({ ok: true });
   });
 
-  // Webhook needs the raw body for signature checks, so mount it before express.json().
-  app.use("/plaid/webhook", webhookRouter(ctx));
-
   app.use(express.json({ limit: "100kb" }));
   app.use("/auth", limiter(30), authRouter(ctx));
-  app.use("/plaid", limiter(300), plaidRouter(ctx));
   app.use("/me", limiter(100), userRouter(ctx));
 
   app.use((_req, res) => {

@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
- * AES-256-GCM envelope for secrets at rest (Plaid access tokens, TOTP secrets).
+ * AES-256-GCM envelope for secrets at rest (TOTP secrets).
  * Format: v1.<iv b64url>.<auth tag b64url>.<ciphertext b64url>
  */
 export class SecretBox {

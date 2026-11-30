@@ -43,7 +43,6 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             lock.scenePhaseChanged(phase)
             if phase == .background {
-                BackgroundRefresh.schedule()
                 DataService.clearExports()
             }
         }
@@ -51,7 +50,6 @@ struct RootView: View {
 }
 
 struct MainTabView: View {
-    @Environment(BankSyncService.self) private var bankSync
     @Environment(AuthService.self) private var auth
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -99,13 +97,7 @@ struct MainTabView: View {
                 .tag(AppTab.you)
         }
         .sheet(isPresented: $showQuickAdd) { QuickAddView() }
-        .task {
-            await auth.refreshProfile()
-            await bankSync.syncIfStale(context: context)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await bankSync.syncIfStale(context: context) } }
-        }
+        .task { await auth.refreshProfile() }
     }
 }
 

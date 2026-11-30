@@ -8,10 +8,10 @@ _Last updated: November 30, 2026_
 Nothing in the app is financial, investment, tax, credit or legal advice, or a recommendation to buy, sell or do anything. Budgets, goals, charts and "monthly needed" figures are simple calculations based on the numbers you enter. Talk to a qualified professional about your situation.
 
 ## Data may be incomplete
-Account balances and transactions come from your financial institutions through Plaid and may be delayed, missing or incorrect. Pending transactions can change. Automatic categories can be wrong. Your institution's official statements are the authoritative record.
+Account balances and transactions in the app are based on what you enter and may not match your financial institution's records. Your institution's official statements are the authoritative record.
 
 ## Read-only access
-Connected accounts are read-only. The app cannot move money, pay bills, or change anything at your bank. Marking a bill "paid" in the app only updates your own records.
+The app never connects to your bank. It cannot move money, pay bills, or change anything at your bank. Marking a bill "paid" in the app only updates your own records.
 
 ## Alerts are best-effort
 Spending, budget and bill alerts depend on data timing, your notification settings and your device. They may arrive late or not at all, and they are **not** a substitute for your bank's fraud monitoring. If you see activity you don't recognize, contact your financial institution immediately.

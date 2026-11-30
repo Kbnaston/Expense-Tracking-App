@@ -10,11 +10,6 @@ const schema = z.object({
   DATABASE_PATH: z.string().default("./data/budget.db"),
   JWT_SECRET: hex32,
   ENCRYPTION_KEY: hex32,
-  PLAID_CLIENT_ID: z.string().default(""),
-  PLAID_SECRET: z.string().default(""),
-  PLAID_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
-  PLAID_WEBHOOK_URL: z.string().url().optional().or(z.literal("").transform(() => undefined)),
-  PLAID_REDIRECT_URI: z.string().url().optional().or(z.literal("").transform(() => undefined)),
   // Comma-separated OAuth client IDs whose Google ID tokens are accepted (your iOS client ID).
   GOOGLE_CLIENT_IDS: z
     .string()
@@ -33,8 +28,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid server configuration:\n${issues}`);
   }
   const config = parsed.data;
-  if (config.NODE_ENV === "production" && (!config.PLAID_CLIENT_ID || !config.PLAID_SECRET)) {
-    throw new Error("PLAID_CLIENT_ID and PLAID_SECRET are required in production");
-  }
   return config;
 }

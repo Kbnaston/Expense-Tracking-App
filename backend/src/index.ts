@@ -2,7 +2,6 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createContext } from "./context.js";
 import { openDatabase } from "./db.js";
-import { createPlaidGateway } from "./plaid/gateway.js";
 
 try {
   process.loadEnvFile(".env");
@@ -11,10 +10,10 @@ try {
 }
 const config = loadConfig();
 const db = openDatabase(config.DATABASE_PATH);
-const app = createApp(createContext(config, db, createPlaidGateway(config)));
+const app = createApp(createContext(config, db));
 
 const server = app.listen(config.PORT, () => {
-  console.log(`Budget API listening on :${config.PORT} (${config.NODE_ENV}, Plaid ${config.PLAID_ENV})`);
+  console.log(`Budget API listening on :${config.PORT} (${config.NODE_ENV})`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

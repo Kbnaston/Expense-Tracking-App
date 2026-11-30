@@ -3,15 +3,14 @@
 ## Budget
 Copyright © 2026 [Company Name]. All rights reserved.
 
-## Plaid Link iOS SDK (LinkKit)
-Copyright © Plaid Inc.
-Used to connect financial accounts securely. Distributed under the license published at https://github.com/plaid/plaid-link-ios. Use of Plaid's services is also subject to Plaid's developer terms and the [Plaid End User Privacy Policy](https://plaid.com/legal/#end-user-privacy-policy).
+## Google Sign-In for iOS
+Copyright © Google LLC. Used for optional Sign in with Google. Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Apple frameworks and SF Symbols
 SwiftUI, SwiftData, Swift Charts, LocalAuthentication and other system frameworks are provided by Apple under the Apple Developer Program License Agreement. SF Symbols are used under Apple's license and only on Apple platforms.
 
 ## Server software
-The Budget sync server is built with open-source software released under the MIT License:
+The Budget server is built with open-source software released under the MIT License:
 
 - **Express** — © 2009–2014 TJ Holowaychuk, © 2013–2014 Roman Shtylman, © 2014–2015 Douglas Christopher Wilson
 - **Helmet** — © 2012–2026 Evan Hahn, Adam Baldwin
@@ -20,7 +19,6 @@ The Budget sync server is built with open-source software released under the MIT
 - **jose** — © 2018 Filip Skokan
 - **node-argon2** — © 2015 Ranieri Althoff
 - **otplib** — © 2014 Gerald Yeo
-- **plaid-node** — © 2021 Plaid Inc.
 - **better-sqlite3** — © 2017 Joshua Wise
 
 ### The MIT License

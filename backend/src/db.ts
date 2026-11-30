@@ -47,19 +47,6 @@ function migrate(db: DB) {
       used_at INTEGER
     );
 
-    -- Only connection metadata is stored. Transactions are passed through to the
-    -- device and never persisted on the server (data minimisation).
-    CREATE TABLE IF NOT EXISTS plaid_items (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      item_id TEXT NOT NULL UNIQUE,
-      access_token_enc TEXT NOT NULL,
-      institution_id TEXT,
-      institution_name TEXT,
-      status TEXT NOT NULL DEFAULT 'active',
-      needs_sync INTEGER NOT NULL DEFAULT 0,
-      created_at INTEGER NOT NULL
-    );
 
     CREATE TABLE IF NOT EXISTS audit_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -76,6 +63,9 @@ function migrate(db: DB) {
     db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT");
   }
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)");
+
+  // v3: bank connections (Plaid) were removed. Drop any stored connection data.
+  db.exec("DROP TABLE IF EXISTS plaid_items");
 }
 
 export function audit(db: DB, userId: string | null, event: string, ip?: string) {

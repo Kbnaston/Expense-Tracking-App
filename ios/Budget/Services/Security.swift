@@ -139,8 +139,11 @@ enum TokenStore {
         Keychain.data(for: key).flatMap { try? JSONDecoder().decode(SessionTokens.self, from: $0) }
     }
 
-    static func save(_ tokens: SessionTokens) {
-        if let data = try? JSONEncoder().encode(tokens) { Keychain.set(data, for: key) }
+    /// Returns false if the Keychain refused to store the session.
+    @discardableResult
+    static func save(_ tokens: SessionTokens) -> Bool {
+        guard let data = try? JSONEncoder().encode(tokens) else { return false }
+        return Keychain.set(data, for: key)
     }
 
     static func clear() {

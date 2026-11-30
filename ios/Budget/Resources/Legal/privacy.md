@@ -9,8 +9,8 @@ This Privacy Policy explains how [Company Name] ("we", "us") handles information
 ## The short version
 
 - Your budgets, transactions, bills and goals are stored **on your iPhone**.
-- An online account is **optional**. You only need one to connect banks.
-- Bank connections are **read-only**. The app cannot move money.
+- An online account is **optional**. Everything works without one.
+- Budget **never connects to your bank** and never asks for your bank password.
 - We **never sell** your data, show ads, or track you across apps or websites.
 - You can **export** or **delete** your data at any time from Settings.
 
@@ -21,17 +21,12 @@ Transactions, categories, budgets, bills, savings goals, manual accounts and app
 
 ### If you create an account
 - **Email address and password.** Your password is stored only as a salted Argon2id hash. We cannot read it.
+- **If you sign in with Google:** your email address and Google's account ID, which Google shares with us when you choose to sign in. We never see your Google password.
 - **Two-factor authentication secret** (if you enable it), stored encrypted.
 - **Security logs**: sign-in events, the IP address used, and time stamps, kept to protect your account.
 
-### If you connect a bank, card or e-wallet
-We use **Plaid Inc.** to connect to your financial institutions. You sign in to your institution inside Plaid's secure interface; **we never see or store your bank username or password.**
-- We store an encrypted Plaid access token and the institution name for each connection.
-- Account details (names, last 4 digits, balances) and transactions pass through our server to your device. **Our server does not keep a copy of your transactions.**
-- Plaid's handling of your data is described in the [Plaid End User Privacy Policy](https://plaid.com/legal/#end-user-privacy-policy).
-
 ## How we use information
-- To provide the Service: syncing accounts, categorizing transactions and sending the alerts you turn on.
+- To provide the Service, such as signing you in and sending the alerts you turn on.
 - To keep your account secure, for example detecting suspicious sign-ins.
 - To meet legal obligations.
 
@@ -42,7 +37,7 @@ Budget alerts, bill reminders and unusual-spending alerts are calculated **on yo
 
 ## Sharing
 We share information only:
-- With **Plaid**, to provide bank connections.
+- With **Google**, only if you choose Sign in with Google, to verify your sign-in.
 - With **service providers** that host our infrastructure ([Hosting Provider]), under contracts that limit their use of the data.
 - When **required by law**, or to protect the rights, safety and security of our users or the public.
 - In a **business transfer** (such as a merger), subject to this policy.
@@ -51,7 +46,7 @@ We do not sell or "share" personal information as those terms are defined under 
 
 ## Security
 - All network traffic uses HTTPS (TLS 1.2 or later).
-- Bank access tokens and 2FA secrets are encrypted at rest with AES-256-GCM.
+- 2FA secrets are encrypted at rest with AES-256-GCM.
 - Sessions use short-lived access tokens and rotating refresh tokens stored in the iOS Keychain.
 - Optional App Lock, a privacy screen in the app switcher, and a "Hide amounts" mode.
 
@@ -59,7 +54,7 @@ No system is perfectly secure. If you believe your account has been compromised,
 
 ## Retention and deletion
 - **On-device data** stays until you delete it (Settings › Data › Erase all data) or delete the app.
-- **Account data** is kept while your account is active. When you delete your account (Settings › Account › Delete account), we revoke all bank connections with Plaid and delete your account records immediately. Backups are purged within [30] days.
+- **Account data** is kept while your account is active. When you delete your account (Settings › Account › Delete account), we delete your account records immediately. Backups are purged within [30] days.
 
 ## Your rights
 Depending on where you live, you may have the right to access, correct, export, or delete your personal information, and to object to or restrict certain processing. You can:
@@ -70,7 +65,7 @@ Depending on where you live, you may have the right to access, correct, export, 
 If you are in the EEA or UK, our legal bases are performance of a contract (providing the Service), legitimate interests (security), and consent (notifications). You may complain to your local data protection authority.
 
 ## Children
-The Service is not directed to children under 13 (or the minimum age in your country), and you must be at least 18 or the age of majority to connect a financial account.
+The Service is not directed to children under 13 (or the minimum age in your country).
 
 ## International transfers
 Our servers are located in [Country/Region]. Where data is transferred internationally, we use appropriate safeguards such as Standard Contractual Clauses.

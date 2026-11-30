@@ -202,7 +202,7 @@ struct DeleteAccountView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("This permanently deletes your Budget account, disconnects every linked bank at Plaid, and erases your account data from our servers. This can't be undone.")
+                    Text("This permanently deletes your Budget account and erases your account data from our servers. This can't be undone.")
                     Text("Budgets and transactions stored on this iPhone are not affected. You can erase them in Settings › Data.")
                         .foregroundStyle(.secondary)
                 }

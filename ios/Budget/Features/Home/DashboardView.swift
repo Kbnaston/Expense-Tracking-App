@@ -4,7 +4,6 @@ import SwiftUI
 struct DashboardView: View {
     @Binding var selectedTab: AppTab
     @Binding var planSection: PlanSection
-    @Environment(BankSyncService.self) private var bankSync
     @Environment(\.modelContext) private var context
     @State private var month = Date.now
 
@@ -13,12 +12,6 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
-                    if bankSync.isSyncing {
-                        ProgressView("Syncing accounts…").font(.footnote).frame(maxWidth: .infinity)
-                    }
-                    if let error = bankSync.lastError {
-                        ErrorBanner(message: error).card(padding: 12)
-                    }
                     DashboardContent(month: month, selectedTab: $selectedTab, planSection: $planSection)
                 }
                 .padding(.horizontal, 20)
@@ -26,7 +19,6 @@ struct DashboardView: View {
             }
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await bankSync.sync(context: context) }
         }
     }
 
@@ -214,7 +206,7 @@ private struct DashboardContent: View {
             if recent.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "plus.circle").font(.title2).foregroundStyle(Theme.accent)
-                    Text("Tap + to add your first expense, or connect a bank in You.")
+                    Text("Tap + to add your first expense.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -379,7 +371,7 @@ private struct BalanceCarousel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("In your accounts").font(.subheadline).foregroundStyle(.secondary)
                 Text("Add your bank account").font(.system(size: 30, weight: .semibold, design: .rounded))
-                Text("Connect a bank or add an account to see your balance here.")
+                Text("Add an account in the Accounts tab to see your balance here.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

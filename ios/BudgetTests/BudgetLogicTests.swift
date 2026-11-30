@@ -85,26 +85,6 @@ final class BudgetLogicTests: XCTestCase {
         XCTAssertTrue(AlertRules.busyDays(Array(repeating: day, count: 5), threshold: 6, calendar: utc).isEmpty)
     }
 
-    // MARK: Category mapping
-
-    func testCategoryMapping() {
-        func map(_ p: String?, _ d: String? = nil, _ amount: Double = 10) -> String {
-            let result = CategoryMapper.map(primary: p, detailed: d, plaidAmount: amount)
-            return "\(result.kind.rawValue):\(result.key)"
-        }
-        XCTAssertEqual(map("FOOD_AND_DRINK", "FOOD_AND_DRINK_GROCERIES"), "expense:groceries")
-        XCTAssertEqual(map("FOOD_AND_DRINK", "FOOD_AND_DRINK_COFFEE"), "expense:dining")
-        XCTAssertEqual(map("RENT_AND_UTILITIES", "RENT_AND_UTILITIES_RENT"), "expense:housing")
-        XCTAssertEqual(map("RENT_AND_UTILITIES", "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY"), "expense:utilities")
-        XCTAssertEqual(map("ENTERTAINMENT", "ENTERTAINMENT_TV_AND_MOVIES"), "expense:subscriptions")
-        XCTAssertEqual(map("INCOME", "INCOME_WAGES", -2000), "income:income")
-        XCTAssertEqual(map("TRANSFER_OUT"), "transfer:other")
-        XCTAssertEqual(map("LOAN_PAYMENTS", "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"), "transfer:other")
-        XCTAssertEqual(map("LOAN_PAYMENTS", "LOAN_PAYMENTS_MORTGAGE_PAYMENT"), "expense:housing")
-        XCTAssertEqual(map("GENERAL_MERCHANDISE", nil, -25), "income:income") // refund
-        XCTAssertEqual(map(nil), "expense:other")
-    }
-
     // MARK: Export
 
     func testCSVEscaping() {
@@ -120,52 +100,19 @@ final class BudgetLogicTests: XCTestCase {
         let local = Calendar.current
         let rows = [
             ExportRow(date: date(2026, 4, 3, 12, 0, calendar: local), merchant: "Café", category: "Dining", account: "Card",
-                      kind: "expense", amount: Decimal(string: "4.75")!, currency: "USD", pending: false, excluded: false, note: ""),
+                      kind: "expense", amount: Decimal(string: "4.75")!, currency: "USD", excluded: false, note: ""),
             ExportRow(date: date(2026, 4, 1, 12, 0, calendar: local), merchant: "Payroll", category: "Income", account: "Checking",
-                      kind: "income", amount: 2000, currency: "USD", pending: true, excluded: false, note: "April"),
+                      kind: "income", amount: 2000, currency: "USD", excluded: false, note: "April"),
         ]
         let lines = CSVExporter.csv(rows).components(separatedBy: "\r\n")
         XCTAssertEqual(lines[0], CSVExporter.header.joined(separator: ","))
-        XCTAssertEqual(lines[1], "2026-04-03,Café,Dining,Card,expense,-4.75,USD,no,no,")
-        XCTAssertEqual(lines[2], "2026-04-01,Payroll,Income,Checking,income,2000,USD,yes,no,April")
+        XCTAssertEqual(lines[1], "2026-04-03,Café,Dining,Card,expense,-4.75,USD,no,")
+        XCTAssertEqual(lines[2], "2026-04-01,Payroll,Income,Checking,income,2000,USD,no,April")
     }
 
     func testMoneyConversionIsExact() {
         XCTAssertEqual(Decimal.money(0.1 + 0.2), Decimal(string: "0.3"))
         XCTAssertEqual(Decimal.money(19.99), Decimal(string: "19.99"))
-    }
-
-    // MARK: Bank sync parsing
-
-    private func remote(date: String = "2026-11-20", datetime: String? = nil) -> RemoteTransaction {
-        RemoteTransaction(id: "t", accountId: "a", amount: 10, currency: "USD", date: date, authorizedDate: nil,
-                          datetime: datetime, name: "Shop", merchantName: nil, pending: false, category: nil, categoryDetailed: nil)
-    }
-
-    func testParseDatePrefersPreciseTime() {
-        let (parsed, precise) = BankSyncService.parseDate(remote(datetime: "2026-11-19T15:04:05Z"))
-        XCTAssertTrue(precise)
-        XCTAssertEqual(parsed, date(2026, 11, 19, 15, 4).addingTimeInterval(5))
-    }
-
-    func testParseDateFallsBackToNoon() {
-        let (parsed, precise) = BankSyncService.parseDate(remote(), calendar: utc)
-        XCTAssertFalse(precise)
-        XCTAssertEqual(parsed, date(2026, 11, 20, 12))
-    }
-
-    func testAccountKindMapping() {
-        func kind(_ type: String, _ subtype: String?) -> AccountKind {
-            BankSyncService.kind(for: RemoteAccount(id: "1", itemId: "i", institutionName: nil, name: "x", officialName: nil, mask: nil,
-                                                    type: type, subtype: subtype, currentBalance: nil, availableBalance: nil,
-                                                    creditLimit: nil, currency: "USD"))
-        }
-        XCTAssertEqual(kind("depository", "checking"), .checking)
-        XCTAssertEqual(kind("depository", "savings"), .savings)
-        XCTAssertEqual(kind("depository", "paypal"), .wallet)
-        XCTAssertEqual(kind("credit", "credit card"), .credit)
-        XCTAssertEqual(kind("loan", "mortgage"), .loan)
-        XCTAssertEqual(kind("investment", "401k"), .investment)
     }
 
     // MARK: Legal rendering

@@ -106,14 +106,12 @@ describe("auth", () => {
     expect(res.status).toBe(401);
   });
 
-  it("deletes the account, removing bank connections at Plaid", async () => {
+  it("deletes the account", async () => {
     const { accessToken } = (await register()).body.tokens;
     const authz = { Authorization: `Bearer ${accessToken}` };
-    await request(t.app).post("/plaid/exchange").set(authz).send({ publicToken: "public-sandbox-1" });
     expect((await request(t.app).delete("/me").set(authz).send({ password: "wrong" })).status).toBe(401);
     expect((await request(t.app).delete("/me").set(authz).send({ password: PASSWORD })).status).toBe(204);
-    expect(t.plaid.removeItem).toHaveBeenCalledWith("access-sandbox-secret");
-    expect(t.db.prepare("SELECT COUNT(*) AS n FROM plaid_items").get()).toEqual({ n: 0 });
+    expect(t.db.prepare("SELECT COUNT(*) AS n FROM users").get()).toEqual({ n: 0 });
     expect((await request(t.app).get("/me").set(authz)).status).toBe(401);
   });
 });

@@ -145,7 +145,7 @@ struct SettingsView: View {
             Text("Account")
         } footer: {
             if !auth.isSignedIn {
-                Text("An account is only needed to automatically import transactions from your bank, card or e-wallet.")
+                Text("An account is optional. Everything works without one, and your budgets and transactions stay on this iPhone.")
             }
         }
     }

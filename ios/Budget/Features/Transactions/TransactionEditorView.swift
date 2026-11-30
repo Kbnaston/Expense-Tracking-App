@@ -20,7 +20,6 @@ struct TransactionEditorView: View {
     @State private var isExcluded = false
     @State private var confirmDelete = false
 
-    private var isSynced: Bool { entry?.isSynced ?? false }
     private var trimmedMerchant: String { merchant.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canSave: Bool { amount > 0 && !trimmedMerchant.isEmpty && trimmedMerchant.count <= 120 }
 
@@ -36,19 +35,14 @@ struct TransactionEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    if isSynced {
-                        LabeledContent("Amount") { MoneyText(amount: amount, kind: kind) }
-                        LabeledContent("Description", value: merchant)
-                    } else {
-                        Picker("Type", selection: $kind) {
-                            ForEach(EntryKind.allCases) { Text($0.label).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        CurrencyField(title: "Amount", value: $amount, currencyCode: settings.currencyCode)
-                            .font(.title2.weight(.semibold))
-                        TextField("Merchant or description", text: $merchant)
-                            .textInputAutocapitalization(.words)
+                    Picker("Type", selection: $kind) {
+                        ForEach(EntryKind.allCases) { Text($0.label).tag($0) }
                     }
+                    .pickerStyle(.segmented)
+                    CurrencyField(title: "Amount", value: $amount, currencyCode: settings.currencyCode)
+                        .font(.title2.weight(.semibold))
+                    TextField("Merchant or description", text: $merchant)
+                        .textInputAutocapitalization(.words)
                 }
 
                 Section {
@@ -56,30 +50,21 @@ struct TransactionEditorView: View {
                         Text("Uncategorized").tag(UUID?.none)
                         ForEach(visibleCategories) { Label($0.name, systemImage: $0.symbol).tag(Optional($0.id)) }
                     }
-                    if isSynced {
-                        LabeledContent("Account", value: entry?.account?.displayName ?? "—")
-                        LabeledContent("Date", value: date.formatted(date: .abbreviated, time: entry?.hasPreciseTime == true ? .shortened : .omitted))
-                    } else {
-                        Picker("Account", selection: $accountID) {
-                            Text("None").tag(UUID?.none)
-                            ForEach(accounts) { Text($0.displayName).tag(Optional($0.id)) }
-                        }
-                        DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    Picker("Account", selection: $accountID) {
+                        Text("None").tag(UUID?.none)
+                        ForEach(accounts) { Text($0.displayName).tag(Optional($0.id)) }
                     }
+                    DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
                 }
 
                 Section {
                     TextField("Note", text: $note, axis: .vertical).lineLimit(1...4)
                     Toggle("Exclude from budgets", isOn: $isExcluded)
                 } footer: {
-                    if isSynced {
-                        Text("Imported from your bank. Amount, description and date come from your institution\(entry?.isPending == true ? " and may change while pending" : "").")
-                    } else {
-                        Text("Excluded transactions are kept but don't count toward budgets or totals.")
-                    }
+                    Text("Excluded transactions are kept but don't count toward budgets or totals.")
                 }
 
-                if entry != nil && !isSynced {
+                if entry != nil {
                     Section {
                         Button("Delete Transaction", role: .destructive) { confirmDelete = true }
                     }
@@ -133,14 +118,12 @@ struct TransactionEditorView: View {
             target = LedgerEntry(amount: amount, kind: kind, date: date, merchant: trimmedMerchant, currencyCode: settings.currencyCode)
             context.insert(target)
         }
-        if !target.isSynced {
-            target.amount = amount
-            target.kind = kind
-            target.merchant = trimmedMerchant
-            target.date = date
-            target.hasPreciseTime = true
-            target.account = accounts.first { $0.id == accountID }
-        }
+        target.amount = amount
+        target.kind = kind
+        target.merchant = trimmedMerchant
+        target.date = date
+        target.hasPreciseTime = true
+        target.account = accounts.first { $0.id == accountID }
         let category = categories.first { $0.id == categoryID }
         if target.category?.id != category?.id { target.userCategorized = true }
         target.category = category

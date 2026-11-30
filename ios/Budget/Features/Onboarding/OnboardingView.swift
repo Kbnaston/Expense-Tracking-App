@@ -92,8 +92,8 @@ struct OnboardingView: View {
                 Text("Everything you need")
                     .font(.largeTitle.bold())
                     .padding(.top, 48)
-                FeatureRow(symbol: "building.columns.fill", color: .blue, title: "Automatic tracking",
-                           text: "Securely connect banks, cards and e-wallets. Transactions import and categorize themselves.")
+                FeatureRow(symbol: "plus.circle.fill", color: .blue, title: "Quick to track",
+                           text: "Log an expense in seconds and see every account's balance in one place.")
                 FeatureRow(symbol: "chart.pie.fill", color: .orange, title: "Budgets that make sense",
                            text: "Monthly limits per category with clear charts showing what's left.")
                 FeatureRow(symbol: "bell.badge.fill", color: .red, title: "Smart alerts",
@@ -113,8 +113,8 @@ struct OnboardingView: View {
                     .padding(.top, 48)
                 FeatureRow(symbol: "iphone", color: .teal, title: "Your data stays on your iPhone",
                            text: "Budgets and transactions are stored on this device, not on our servers.")
-                FeatureRow(symbol: "eye.slash.fill", color: .indigo, title: "Read-only bank access",
-                           text: "Connections can view transactions but can never move money. We never see your bank password.")
+                FeatureRow(symbol: "eye.slash.fill", color: .indigo, title: "No bank logins",
+                           text: "Budget never asks for your bank password and never connects to your bank.")
                 FeatureRow(symbol: "lock.shield.fill", color: .purple, title: "Locked down",
                            text: "Encrypted connections, optional two-factor sign-in, and no ads or tracking. Ever.")
                 if BiometricAuthenticator.isAvailable {
@@ -136,7 +136,7 @@ struct OnboardingView: View {
                     .font(.largeTitle.bold())
                     .padding(.top, 48)
                 Label {
-                    Text("Budget is a budgeting tool, **not financial advice**. Bank data can be delayed or incomplete, and alerts are best-effort. Always confirm with your bank's official statements.")
+                    Text("Budget is a budgeting tool, **not financial advice**. Balances are only as accurate as what you enter, and alerts are best-effort. Always confirm with your bank's official statements.")
                 } icon: {
                     Image(systemName: "info.circle.fill").foregroundStyle(.orange)
                 }

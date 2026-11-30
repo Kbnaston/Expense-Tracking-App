@@ -29,7 +29,7 @@ enum LoginOutcome {
     case needsSecondFactor(mfaToken: String)
 }
 
-/// The optional cloud account used for bank syncing. Everything else in the app
+/// The optional online account (sign-in, Google, two-factor). Everything in the app
 /// works offline without an account.
 @Observable
 @MainActor
@@ -99,7 +99,8 @@ final class AuthService {
 
     private func complete(_ response: AuthResponse) async throws {
         guard let tokens = response.tokens else { throw APIError.invalidResponse }
-        TokenStore.save(tokens)
+        // Don't show as signed in if the session couldn't be stored securely.
+        guard TokenStore.save(tokens) else { throw APIError.sessionNotSaved }
         isSignedIn = true
         await refreshProfile()
     }
@@ -124,7 +125,6 @@ final class AuthService {
 
     func clearLocalSession() {
         TokenStore.clear()
-        BankSyncService.shared.resetLocalState()
         isSignedIn = false
         profile = nil
     }

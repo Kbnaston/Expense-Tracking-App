@@ -26,12 +26,7 @@ final class AccountBalanceTests: XCTestCase {
         XCTAssertEqual(wallet.balance, 100)
     }
 
-    func testLinkedAccountsAndTransfersAreLeftAlone() {
-        let bank = Account(name: "Bank", kind: .checking, balance: 500, currencyCode: "USD")
-        bank.plaidAccountId = "acc_1"
-        AccountBalance.apply(kind: .expense, amount: 20, to: bank)
-        XCTAssertEqual(bank.balance, 500, "Linked balances come from the bank")
-
+    func testTransfersAreLeftAlone() {
         let cash = Account(name: "Cash", kind: .cash, balance: 50, currencyCode: "USD")
         AccountBalance.apply(kind: .transfer, amount: 20, to: cash)
         XCTAssertEqual(cash.balance, 50)

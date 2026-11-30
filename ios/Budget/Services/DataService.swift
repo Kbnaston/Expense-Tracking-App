@@ -10,7 +10,7 @@ enum DataService {
         return entries.map { e in
             ExportRow(date: e.date, merchant: e.merchant, category: e.category?.name ?? "Uncategorized",
                       account: e.account?.displayName ?? "", kind: e.kindRaw, amount: e.amount,
-                      currency: e.currencyCode, pending: e.isPending, excluded: e.isExcluded, note: e.note)
+                      currency: e.currencyCode, excluded: e.isExcluded, note: e.note)
         }
     }
 
@@ -27,7 +27,7 @@ enum DataService {
         let goals = try context.fetch(FetchDescriptor<SavingsGoal>())
         let accountDTOs: [BackupDocument.AccountDTO] = accounts.map {
             BackupDocument.AccountDTO(name: $0.name, kind: $0.kindRaw, institution: $0.institution,
-                                      balance: $0.balance, currency: $0.currencyCode, linked: $0.isLinked)
+                                      balance: $0.balance, currency: $0.currencyCode)
         }
         let categoryDTOs: [BackupDocument.CategoryDTO] = categories.map {
             BackupDocument.CategoryDTO(name: $0.name, monthlyLimit: $0.monthlyLimit, isIncome: $0.isIncome)
@@ -78,7 +78,6 @@ enum DataService {
         try deleteAll(BudgetCategory.self, in: context)
         try context.save()
         NotificationManager.shared.cancelAll()
-        BankSyncService.shared.resetLocalState()
         clearExports()
         DefaultData.seedIfNeeded(context)
     }

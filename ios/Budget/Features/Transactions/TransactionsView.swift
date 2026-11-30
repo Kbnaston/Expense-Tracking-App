@@ -9,7 +9,6 @@ struct TransactionsView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Environment(BankSyncService.self) private var bankSync
     @Environment(AppSettings.self) private var settings
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
@@ -87,7 +86,6 @@ struct TransactionsView: View {
         .navigationTitle(account?.name ?? "All transactions")
         .navigationBarTitleDisplayMode(account == nil ? .large : .inline)
         .searchable(text: $search, prompt: "Search merchants, notes, categories")
-        .refreshable { await bankSync.sync(context: context) }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { filterMenu }
             if account != nil {
@@ -126,8 +124,8 @@ struct TransactionsView: View {
                 Label("No transactions", systemImage: "list.bullet.rectangle")
             } description: {
                 Text(account == nil
-                     ? "Add one with the + button, or connect a bank to import them automatically."
-                     : "Transactions for this account will appear here.")
+                     ? "Add one with the + button."
+                     : "Transactions you add to this account will appear here.")
             }
         } else {
             ContentUnavailableView.search(text: search)
@@ -158,22 +156,12 @@ struct TransactionsView: View {
 
     @ViewBuilder
     private func swipeActions(for entry: LedgerEntry) -> some View {
-        if entry.isSynced {
-            Button {
-                entry.isExcluded.toggle()
-                try? context.save()
-            } label: {
-                Label(entry.isExcluded ? "Include" : "Exclude", systemImage: entry.isExcluded ? "eye" : "eye.slash")
-            }
-            .tint(.indigo)
-        } else {
-            Button(role: .destructive) {
-                AccountBalance.apply(entry, reversing: true)
-                context.delete(entry)
-                try? context.save()
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
+        Button(role: .destructive) {
+            AccountBalance.apply(entry, reversing: true)
+            context.delete(entry)
+            try? context.save()
+        } label: {
+            Label("Delete", systemImage: "trash")
         }
     }
 }
@@ -209,14 +197,6 @@ private struct AccountSummary: View {
                 Text(account.kind.isLiability ? "Amount owed" : "Balance").font(.subheadline).foregroundStyle(.secondary)
                 MoneyText(amount: account.balance)
                     .font(.system(size: 40, weight: .semibold, design: .rounded))
-                if let available = account.availableBalance, available != account.balance {
-                    Text("\(settings.format(available)) available").font(.footnote).foregroundStyle(.secondary)
-                }
-                if account.isLinked, let synced = account.lastSynced {
-                    Text("Updated \(synced.formatted(.relative(presentation: .named)))")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
             HStack(spacing: 12) {
                 flow("In this month", moneyIn, color: Theme.positive)
@@ -263,7 +243,6 @@ struct TransactionRow: View {
                     } else {
                         Text(entry.date.formatted(.dateTime.month().day()))
                     }
-                    if entry.isPending { Text("· Pending").italic() }
                     if entry.isExcluded { Image(systemName: "eye.slash").accessibilityLabel("Excluded") }
                 }
                 .font(.caption)

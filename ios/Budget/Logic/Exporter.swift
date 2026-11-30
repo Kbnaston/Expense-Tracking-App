@@ -9,13 +9,12 @@ struct ExportRow: Codable, Equatable {
     var kind: String
     var amount: Decimal
     var currency: String
-    var pending: Bool
     var excluded: Bool
     var note: String
 }
 
 enum CSVExporter {
-    static let header = ["Date", "Merchant", "Category", "Account", "Type", "Amount", "Currency", "Pending", "Excluded", "Note"]
+    static let header = ["Date", "Merchant", "Category", "Account", "Type", "Amount", "Currency", "Excluded", "Note"]
 
     static func csv(_ rows: [ExportRow]) -> String {
         let dateFormat = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
@@ -30,7 +29,6 @@ enum CSVExporter {
                 row.kind,
                 NSDecimalNumber(decimal: signed).stringValue,
                 row.currency,
-                row.pending ? "yes" : "no",
                 row.excluded ? "yes" : "no",
                 row.note,
             ].map(escape).joined(separator: ","))
@@ -54,7 +52,7 @@ enum CSVExporter {
 
 /// Full JSON backup of everything stored on the device.
 struct BackupDocument: Codable {
-    struct AccountDTO: Codable { var name: String; var kind: String; var institution: String?; var balance: Decimal; var currency: String; var linked: Bool }
+    struct AccountDTO: Codable { var name: String; var kind: String; var institution: String?; var balance: Decimal; var currency: String }
     struct CategoryDTO: Codable { var name: String; var monthlyLimit: Decimal?; var isIncome: Bool }
     struct BillDTO: Codable { var name: String; var amount: Decimal; var nextDueDate: Date; var frequency: String; var isSubscription: Bool; var isAutoPay: Bool; var category: String? }
     struct GoalDTO: Codable { var name: String; var target: Decimal; var saved: Decimal; var targetDate: Date?; var contributions: [ContributionDTO] }

@@ -9,7 +9,6 @@ struct BudgetApp: App {
     @State private var settings = AppSettings.shared
     @State private var lock = AppLock(settings: AppSettings.shared)
     @State private var auth = AuthService.shared
-    @State private var bankSync = BankSyncService.shared
 
     var body: some Scene {
         WindowGroup {
@@ -17,7 +16,6 @@ struct BudgetApp: App {
                 .environment(settings)
                 .environment(lock)
                 .environment(auth)
-                .environment(bankSync)
                 .onOpenURL { url in GoogleSignInFlow.handle(url) }
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(Theme.accent)
@@ -30,7 +28,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        BackgroundRefresh.register()
         return true
     }
 

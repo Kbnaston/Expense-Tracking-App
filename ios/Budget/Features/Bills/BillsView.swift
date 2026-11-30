@@ -50,7 +50,7 @@ struct BillsView: View {
             Button("Paid — add as expense") { if let payingBill { markPaid(payingBill, logExpense: true) } }
             Button("Paid — don't add expense") { if let payingBill { markPaid(payingBill, logExpense: false) } }
         } message: {
-            Text("Choose \"don't add\" if your bank account is connected and will import this payment.")
+            Text("Choose \"don't add\" if you've already logged this payment yourself.")
         }
     }
 

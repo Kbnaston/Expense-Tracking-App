@@ -76,7 +76,7 @@ struct SignInView: View {
                                 Text("Tip: a passphrase of 4+ random words is strong and easy to remember.")
                             }
                         } else {
-                            Text("An account is only needed to connect banks. Budgets and transactions stay on this iPhone.")
+                            Text("An account is optional. Budgets and transactions stay on this iPhone.")
                         }
                     }
                 } else {

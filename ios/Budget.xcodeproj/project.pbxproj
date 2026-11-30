@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B00000000000000000000A01 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000C01 /* LinkKit */; };
 		B00000000000000000000A02 /* Legal in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000F03 /* Legal */; };
 		B00000000000000000000A03 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000C02 /* GoogleSignIn */; };
 /* End PBXBuildFile section */
@@ -64,7 +63,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B00000000000000000000A01 /* LinkKit in Frameworks */,
 				B00000000000000000000A03 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -128,7 +126,6 @@
 			);
 			name = Budget;
 			packageProductDependencies = (
-				B00000000000000000000C01 /* LinkKit */,
 				B00000000000000000000C02 /* GoogleSignIn */,
 			);
 			productName = Budget;
@@ -185,7 +182,6 @@
 			mainGroup = B00000000000000000000101;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B00000000000000000000501 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */,
 				B00000000000000000000502 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -424,14 +420,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		B00000000000000000000501 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/plaid/plaid-link-ios-spm";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 6.0.0;
-			};
-		};
 		B00000000000000000000502 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
@@ -443,11 +431,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		B00000000000000000000C01 /* LinkKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B00000000000000000000501 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */;
-			productName = LinkKit;
-		};
 		B00000000000000000000C02 /* GoogleSignIn */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B00000000000000000000502 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;

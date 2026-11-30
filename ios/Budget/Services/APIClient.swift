@@ -14,15 +14,17 @@ enum APIError: LocalizedError {
     case offline
     case transport(URLError)
     case invalidResponse
+    case sessionNotSaved
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "Bank sync isn't set up in this build. Add your server address (APIBaseURL)."
+        case .notConfigured: "Sign-in isn't set up in this build. Add your server address (APIBaseURL)."
         case .unauthorized: "Your session has ended. Please sign in again."
         case .server(_, _, let message): message
         case .offline: "You're offline. Check your connection and try again."
         case .transport(let error): error.localizedDescription
         case .invalidResponse: "The server sent an unexpected response."
+        case .sessionNotSaved: "Your sign-in couldn't be saved securely on this device. Please try again."
         }
     }
 

@@ -200,7 +200,7 @@ struct QuickAddView: View {
                 }
             }
             .scrollIndicators(.hidden)
-            if let account = selectedAccount, !account.isLinked {
+            if let account = selectedAccount {
                 let after = account.balance + AccountBalance.delta(kind: kind, amount: amount, account: account)
                 Text("\(account.name) will be \(settings.format(after))\(account.kind.isLiability ? " owed" : "")")
                     .font(.caption)

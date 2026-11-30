@@ -1,12 +1,12 @@
 # Budget: iOS Expense Tracker
 
-A native **SwiftUI** budgeting and expense-tracking app for iPhone, with an optional Node.js backend for secure, read-only bank syncing through [Plaid](https://plaid.com).
+A native **SwiftUI** budgeting and expense-tracking app for iPhone, with an optional Node.js backend for accounts, Sign in with Google and two-factor authentication.
 
 ![Platform](https://img.shields.io/badge/platform-iOS%2017%2B-blue)
 ![Swift](https://img.shields.io/badge/SwiftUI-SwiftData-orange)
 ![Backend](https://img.shields.io/badge/backend-Node%2022%20%2B%20TypeScript-green)
 
-The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. An online account is only needed for bank sync, and the server never stores your transactions; it passes them straight through to the device.
+The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. Budget never connects to your bank: you add your accounts and transactions yourself. An online account is optional, and the server never sees your transactions.
 
 ---
 
@@ -28,8 +28,7 @@ A clean, minimal design with a warm coral accent, in light and dark mode.
 
 | Area | What's included |
 |---|---|
-| **Accounts & balances** | Set a **main account**: it's tagged "Main", shown first on Home and picked automatically in Quick Add. Manual accounts (cash, e-wallets and so on) update their balance as you add, edit or delete transactions; linked bank accounts always show the balance from the bank. |
-| **Account syncing** | Connect banks, credit cards and e-wallets with Plaid Link. Incremental transaction sync, automatic categorization, pending → posted updates, balances, pull-to-refresh, background refresh, and a "Reconnect" flow when a bank needs you to log in again. Manual accounts for cash and anything you can't connect. |
+| **Accounts & balances** | Set a **main account**: it's tagged "Main", shown first on Home and picked automatically in Quick Add. Each account's balance updates as you add, edit or delete transactions for it. |
 | **Budgets & categories** | 13 built-in categories (editable icons and colors), monthly limits, progress bars that turn amber near the limit and red when over, an "on pace" indicator, a 6-month trend chart and a month switcher. |
 | **Alerts & bill reminders** | Notifications when a category nears or goes over its limit, rapid-purchase alerts, bill and subscription reminders 0–7 days ahead, and "mark paid" that rolls the due date forward. |
 | **Savings goals** | Goals with a target and deadline, "save $X/month" guidance, progress rings, deposits/withdrawals and a history chart. |
@@ -49,12 +48,12 @@ A clean, minimal design with a warm coral accent, in light and dark mode.
 │   │   ├── Models/          SwiftData models
 │   │   ├── Logic/           Pure, unit-tested logic (budgets, bills, goals, account balances)
 │   │   ├── Design/          Theme (colors, cards) and shared components
-│   │   ├── Services/        API client, sign-in, bank sync, notifications, security
+│   │   ├── Services/        API client, sign-in, notifications, security
 │   │   └── Resources/       Assets, legal markdown, privacy manifest
 │   ├── BudgetTests/         Unit tests
 │   ├── Support/             Info.plist and entitlements
 │   └── project.yml          Optional XcodeGen spec (not required)
-├── backend/                 Node 22 + TypeScript API (auth, 2FA, Plaid)
+├── backend/                 Node 22 + TypeScript API (auth, Google sign-in, 2FA)
 │   ├── src/
 │   └── test/                Automated tests (vitest)
 ├── SECURITY.md              Security design and how to report issues
@@ -78,7 +77,7 @@ cd Expense-Tracking-App/ios
 open Budget.xcodeproj
 ```
 
-1. Wait for Xcode to download the Plaid LinkKit and Google Sign-In packages (first open only).
+1. Wait for Xcode to download the Google Sign-In package (first open only).
 2. Pick an iPhone simulator from the device menu at the top and press **⌘R**.
 3. On the last onboarding screen, tap **Explore with sample data** to see every screen filled in.
 4. Press **⌘U** to run the unit tests.
@@ -94,10 +93,9 @@ open Budget.xcodeproj
 
 > **Free Apple ID note:** apps installed this way expire after 7 days. Plug the phone in and press ⌘R again to reinstall.
 
-### 3. Run the backend (optional, for bank sync)
+### 3. Run the backend (optional, for sign-in)
 
-1. Create a free Plaid account and get your **Sandbox** keys: <https://dashboard.plaid.com/developers/keys>
-2. Install and configure:
+1. Install and configure:
 
 ```bash
 cd backend
@@ -105,15 +103,15 @@ npm install
 cp .env.example .env
 ```
 
-3. Fill in `.env`. Generate `JWT_SECRET` and `ENCRYPTION_KEY` separately with `openssl rand -hex 32`.
-4. Test and start the server:
+2. Fill in `.env`. Generate `JWT_SECRET` and `ENCRYPTION_KEY` separately with `openssl rand -hex 32`.
+3. Test and start the server:
 
 ```bash
 npm test
 npm run dev
 ```
 
-5. In the Simulator the Debug build already points at `http://localhost:8080`. In the app go to **Settings → Sign in or create an account → Accounts → Connect a bank**, pick any bank in Plaid Sandbox, and sign in with **user_good / pass_good**.
+4. In the Simulator the Debug build already points at `http://localhost:8080`. In the app go to **You → Sign in or create an account**.
 
 > **On a real iPhone** the phone can't reach `localhost`. Expose the server over HTTPS (for example with ngrok or Cloudflare Tunnel) and set the `API_BASE_URL` build setting for Debug on the Budget target in Xcode.
 
@@ -131,9 +129,9 @@ The app sends Google's ID token to `POST /auth/google`, and the server checks it
 
 ## Tech stack
 
-**iOS:** SwiftUI, SwiftData, Swift Charts, LocalAuthentication, BackgroundTasks, UserNotifications, Keychain, Plaid LinkKit and Google Sign-In. iPhone only, portrait, with Dynamic Type, VoiceOver labels, and light and dark mode.
+**iOS:** SwiftUI, SwiftData, Swift Charts, LocalAuthentication, UserNotifications, Keychain and Google Sign-In. iPhone only, portrait, with Dynamic Type, VoiceOver labels, and light and dark mode.
 
-**Backend:** Express 5, SQLite (better-sqlite3), argon2id password hashing, JWT (jose), TOTP 2FA (otplib), Plaid Node SDK, Zod validation, Helmet and rate limiting.
+**Backend:** Express 5, SQLite (better-sqlite3), argon2id password hashing, JWT (jose), TOTP 2FA (otplib), Zod validation, Helmet and rate limiting.
 
 | Endpoint | Purpose |
 |---|---|
@@ -141,19 +139,13 @@ The app sends Google's ID token to `POST /auth/google`, and the server checks it
 | `POST /auth/google` | Sign in with Google (verifies Google ID token) |
 | `POST /auth/refresh`, `/auth/logout`, `/auth/logout-all` | Rotating refresh tokens |
 | `POST /auth/mfa/setup`, `/auth/mfa/enable`, `/auth/mfa/disable` | 2FA enrolment and recovery codes |
-| `POST /plaid/link-token`, `/plaid/exchange` | Link or reconnect a bank |
-| `GET /plaid/items`, `GET /plaid/accounts`, `DELETE /plaid/items/:id` | Connections, balances, disconnect |
-| `POST /plaid/transactions/sync` | Incremental transaction sync |
-| `POST /plaid/webhook` | Signature-verified Plaid webhooks |
 | `GET /me`, `GET /me/export`, `DELETE /me` | Profile, data export, account deletion |
 
 ---
 
 ## Roadmap
 
-- [ ] Real-time sync with Apple Push Notifications (silent push from the Plaid webhook handler)
 - [ ] Deploy the backend (`backend/Dockerfile`) behind HTTPS
-- [ ] Plaid Production access and Universal Links for OAuth banks
 - [ ] Custom app icon
 - [ ] Fill in the `[bracketed]` placeholders in `ios/Budget/Resources/Legal/*.md` and have them reviewed
 - [ ] App Store submission

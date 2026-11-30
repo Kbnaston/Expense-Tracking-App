@@ -7,10 +7,10 @@ _Last updated: November 30, 2026_
 These Terms of Service ("Terms") are an agreement between you and [Company Name] ("we", "us") governing your use of the Budget app and related services (the "Service"). By using the Service you agree to these Terms and to our Privacy Policy.
 
 ## 1. Eligibility
-You must be at least 18 years old (or the age of majority where you live) to create an account or connect a financial account.
+You must be at least 18 years old (or the age of majority where you live) to create an account.
 
 ## 2. The Service
-Budget helps you track spending, set budgets, follow bills and save toward goals. Connected accounts are **read-only**: the Service cannot transfer money, make payments, or change anything at your financial institution.
+Budget helps you track spending, set budgets, follow bills and save toward goals using the information you enter. The Service does not connect to your bank and cannot transfer money, make payments, or change anything at your financial institution.
 
 ## 3. Not financial advice
 The Service is an organizational tool. **It does not provide financial, investment, tax, credit or legal advice**, and nothing in it is a recommendation. Consult a qualified professional before making financial decisions. See the Financial Disclaimer for more.
@@ -19,10 +19,10 @@ The Service is an organizational tool. **It does not provide financial, investme
 You are responsible for keeping your password secret, for enabling two-factor authentication where appropriate, and for all activity under your account. Tell us immediately at [support@yourdomain.com] if you suspect unauthorized access.
 
 ## 5. Third-party services
-Bank connections are provided by **Plaid Inc.** By connecting an account you also agree to Plaid's [End User Privacy Policy](https://plaid.com/legal/#end-user-privacy-policy) and authorize Plaid to access your information at your institution on your behalf. We are not responsible for third-party services, your institution's systems, or interruptions they cause.
+If you choose Sign in with Google, Google's terms also apply to that sign-in. We are not responsible for third-party services or interruptions they cause.
 
 ## 6. Accuracy of information
-Balances and transactions come from your institutions and may be delayed, incomplete or wrong. Categories are assigned automatically and may be inaccurate. Always rely on your institution's official statements.
+Balances and transactions in the app are based on what you enter and may differ from your institution's records. Always rely on your institution's official statements.
 
 ## 7. Alerts
 Budget alerts, bill reminders and unusual-spending alerts are provided for convenience. They depend on your device, settings, notification permissions and data availability, and **may be late or not delivered**. They are not a fraud-protection service; monitor your accounts and contact your institution about suspicious activity.

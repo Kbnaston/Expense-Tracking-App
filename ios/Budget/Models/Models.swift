@@ -71,12 +71,9 @@ final class Account {
     var institution: String?
     var kindRaw: String
     var balance: Decimal
-    var availableBalance: Decimal?
     var currencyCode: String
+    /// Last digits of the card or account number, shown as "••1234". Optional.
     var mask: String?
-    var plaidAccountId: String?
-    var plaidItemId: String?
-    var lastSynced: Date?
     var createdAt: Date
 
     @Relationship(deleteRule: .cascade, inverse: \LedgerEntry.account)
@@ -97,8 +94,6 @@ final class Account {
         set { kindRaw = newValue.rawValue }
     }
 
-    var isLinked: Bool { plaidAccountId != nil }
-
     /// Positive for assets, negative for debts.
     var netValue: Decimal { kind.isLiability ? -balance : balance }
 
@@ -111,7 +106,7 @@ final class Account {
 @Model
 final class BudgetCategory {
     @Attribute(.unique) var id: UUID
-    /// Stable key for built-in categories ("dining", "groceries", ...), used to map bank categories.
+    /// Stable key for built-in categories ("dining", "groceries", ...), used to seed the default categories.
     var key: String?
     var name: String
     var symbol: String
@@ -152,18 +147,14 @@ final class LedgerEntry {
     var amount: Decimal
     var kindRaw: String
     var date: Date
-    /// False when the bank only gave a calendar day (time is set to noon).
+    /// False when only a calendar day is known (time is set to noon).
     var hasPreciseTime: Bool
     var merchant: String
     var note: String
-    var isPending: Bool
     /// Excluded entries are shown but never count toward budgets or totals.
     var isExcluded: Bool
-    /// Set when the user picks a category, so bank syncs never overwrite their choice.
+    /// Set when the user picks a category themselves.
     var userCategorized: Bool
-    /// Plaid transaction id for synced entries; nil for manual entries.
-    var externalId: String?
-    var bankCategory: String?
     var currencyCode: String
     var createdAt: Date
 
@@ -178,7 +169,6 @@ final class LedgerEntry {
         self.hasPreciseTime = hasPreciseTime
         self.merchant = merchant
         self.note = note
-        self.isPending = false
         self.isExcluded = false
         self.userCategorized = false
         self.currencyCode = currencyCode
@@ -190,7 +180,6 @@ final class LedgerEntry {
         set { kindRaw = newValue.rawValue }
     }
 
-    var isSynced: Bool { externalId != nil }
     var countsTowardBudget: Bool { kind == .expense && !isExcluded }
 }
 
