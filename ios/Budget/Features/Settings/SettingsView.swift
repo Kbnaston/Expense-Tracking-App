@@ -59,6 +59,9 @@ struct SettingsView: View {
                     NavigationLink { NotificationSettingsView() } label: {
                         Label("Alerts & reminders", systemImage: "bell.badge.fill")
                     }
+                    NavigationLink { ApplePayGuideView() } label: {
+                        Label("Auto-add Apple Pay", systemImage: "wave.3.right")
+                    }
                     Picker(selection: $settings.currencyCode) {
                         ForEach(currencyOptions, id: \.self) { code in
                             Text("\(code) (\(CurrencyInfo.symbol(for: code)))").tag(code)

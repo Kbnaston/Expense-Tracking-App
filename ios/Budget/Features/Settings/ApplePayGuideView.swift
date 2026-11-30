@@ -1,0 +1,153 @@
+import SwiftData
+import SwiftUI
+
+/// Sets up automatic Apple Pay logging with a ready-made shortcut (add it, switch it on),
+/// and lets the user choose which cards are recorded and which account each one goes to.
+struct ApplePayGuideView: View {
+    /// The shared iCloud link to Pebble's ready-made shortcut.
+    static let shortcutLink = URL(string: "https://www.icloud.com/shortcuts/7669184ef60843b2822e219d24b04e94")
+
+    @Environment(\.openURL) private var openURL
+    @Environment(AppSettings.self) private var settings
+    @Query(sort: \Account.name) private var accounts: [Account]
+
+    private let steps: [(String, String)] = [
+        ("Add the shortcut", "Tap the button below, then **Add Shortcut**."),
+        ("Switch it on", "Open the new **Pebble: Apple Pay** shortcut and turn on the switch at the top. That's it."),
+    ]
+
+    var body: some View {
+        @Bindable var settings = settings
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: "wave.3.right.circle.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(Theme.accent)
+                    Text("Every time you pay with Apple Pay, Pebble adds the purchase for you, with the amount, the shop and a category.")
+                        .font(.subheadline)
+                }
+                .padding(.vertical, 6)
+            }
+
+            Section {
+                Toggle(isOn: $settings.applePayEnabled) {
+                    Label("Auto-add purchases", systemImage: "wave.3.right")
+                }
+                if !settings.applePayEnabled, let url = URL(string: "shortcuts://") {
+                    Button {
+                        openURL(url)
+                    } label: {
+                        Label("Remove the shortcut", systemImage: "trash")
+                    }
+                }
+            } footer: {
+                if settings.applePayEnabled {
+                    Text("Turn this off any time to stop Pebble adding Apple Pay purchases.")
+                } else {
+                    Text("Pebble now ignores Apple Pay purchases. To remove the shortcut completely, open Shortcuts, press and hold **Pebble: Apple Pay** and tap **Delete**.")
+                }
+            }
+
+            Section("Set up in a few seconds") {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .top, spacing: 12) {
+                        Text("\(index + 1)")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Theme.accent, in: Circle())
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(step.0).font(.body.weight(.semibold))
+                            Text(.init(step.1)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            Section {
+                Button {
+                    if let url = Self.shortcutLink { openURL(url) }
+                } label: {
+                    Label("Add to Shortcuts", systemImage: "plus.app.fill")
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(Self.shortcutLink == nil)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } footer: {
+                Text("It works with every card in your Wallet. Choose which cards to record, and their accounts, below.")
+            }
+
+            Section {
+                if settings.walletCards.isEmpty {
+                    Text("Pay with Apple Pay once and the card shows up here.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach($settings.walletCards) { $card in
+                    WalletCardRow(card: $card, accounts: accounts)
+                }
+                .onDelete { settings.walletCards.remove(atOffsets: $0) }
+            } header: {
+                Text("Your cards")
+            } footer: {
+                if !settings.walletCards.isEmpty {
+                    Text("Turn a card off and Pebble ignores its payments. **Best match** picks the account by the card's name or last digits, or uses your main account.")
+                }
+            }
+
+            Section {
+                Label("Pebble learns your categories. Change one once and that shop's next purchase follows.", systemImage: "sparkles")
+                Label("Only Apple Pay taps are caught. Add transfers, cash and income yourself.", systemImage: "info.circle")
+                Label("Nothing added after paying? Check the shortcut's switch is on and Wallet can send notifications (Settings › Notifications › Wallet).", systemImage: "bell.badge")
+            } header: {
+                Text("Good to know")
+            }
+            .font(.subheadline)
+
+            Section {
+                Label("No bank login, no server. Payment details go straight from Wallet to Pebble on this iPhone.", systemImage: "lock.shield")
+                    .font(.subheadline)
+            } footer: {
+                Text("To stop, turn the shortcut's switch off or delete it in the Shortcuts app.")
+            }
+        }
+        .themedListBackground()
+        .navigationTitle("Auto-add Apple Pay")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// One Wallet card: record it or not, and which account its payments go to.
+private struct WalletCardRow: View {
+    @Binding var card: WalletCard
+    let accounts: [Account]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: $card.isTracked.animation()) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(card.name)
+                    Text(card.isTracked ? "Last used \(card.lastUsed.formatted(.relative(presentation: .named)))" : "Not recorded")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if card.isTracked, !accounts.isEmpty {
+                Picker("Account", selection: $card.accountID) {
+                    Text("Best match").tag(UUID?.none)
+                    ForEach(accounts) { account in
+                        Text(account.displayName).tag(Optional(account.id))
+                    }
+                }
+                .font(.subheadline)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}

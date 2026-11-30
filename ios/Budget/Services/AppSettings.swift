@@ -25,6 +25,8 @@ final class AppSettings {
         static let hiddenTips = "settings.hiddenTips"
         static let homePlanGoal = "settings.homePlanGoal"
         static let accentTheme = "settings.accentTheme"
+        static let walletCards = "settings.walletCards"
+        static let applePayEnabled = "settings.applePayEnabled"
     }
 
     private let defaults: UserDefaults
@@ -52,6 +54,10 @@ final class AppSettings {
     var hiddenTips: Set<String> { didSet { defaults.set(Array(hiddenTips), forKey: Key.hiddenTips) } }
     /// The savings goal shown as a plan card on Home, if the user wants one.
     var homePlanGoalID: UUID? { didSet { defaults.set(homePlanGoalID?.uuidString, forKey: Key.homePlanGoal) } }
+    /// Master switch for Apple Pay auto-add. Off makes Pebble ignore the shortcut.
+    var applePayEnabled: Bool { didSet { defaults.set(applePayEnabled, forKey: Key.applePayEnabled) } }
+    /// Apple Pay cards Pebble has seen, with whether to record them and which account they belong to.
+    var walletCards: [WalletCard] { didSet { defaults.set(try? JSONEncoder().encode(walletCards), forKey: Key.walletCards) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -71,6 +77,8 @@ final class AppSettings {
         mainAccountID = defaults.string(forKey: Key.mainAccount).flatMap(UUID.init(uuidString:))
         hiddenTips = Set(defaults.stringArray(forKey: Key.hiddenTips) ?? [])
         homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))
+        applePayEnabled = defaults.object(forKey: Key.applePayEnabled) as? Bool ?? true
+        walletCards = defaults.data(forKey: Key.walletCards).flatMap { try? JSONDecoder().decode([WalletCard].self, from: $0) } ?? []
     }
 
     /// Forgets month-based tips hidden in earlier months, so the list doesn't grow forever.
@@ -93,6 +101,21 @@ final class AppSettings {
     func compact(_ amount: Decimal) -> String {
         hideAmounts ? "••••" : amount.compactCurrency(currencyCode)
     }
+}
+
+/// A Wallet card Pebble has received an Apple Pay payment from.
+struct WalletCard: Codable, Equatable, Identifiable {
+    /// The card's name in simplified form, used to recognise it next time.
+    var key: String
+    /// The card's name as Wallet gives it, e.g. "DBS Altitude Visa".
+    var name: String
+    /// Off means Pebble ignores this card's payments.
+    var isTracked = true
+    /// The account its payments go to. Nil picks the best match.
+    var accountID: UUID?
+    var lastUsed: Date
+
+    var id: String { key }
 }
 
 /// Light, dark, or follow the iPhone's setting.

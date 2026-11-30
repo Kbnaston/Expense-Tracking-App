@@ -9,7 +9,7 @@ Pebble is a native **SwiftUI** budgeting and expense-tracking app for iPhone, wi
 ![Swift](https://img.shields.io/badge/SwiftUI-SwiftData-orange)
 ![Backend](https://img.shields.io/badge/backend-Node%2022%20%2B%20TypeScript-green)
 
-The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. Pebble never connects to your bank: you add your accounts and transactions yourself. An online account is optional, and the server never sees your transactions.
+The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. Pebble never connects to your bank: you add your accounts and transactions yourself, or let a Shortcuts automation add every Apple Pay payment for you, on the device. An online account is optional, and the server never sees your transactions.
 
 ---
 
@@ -23,7 +23,7 @@ A clean, minimal design in light and dark mode. Pick your theme colour in You â€
 | **Accounts** | Your total balance, every account, and **All transactions** with search and filters. Tap an account to see its balance, money in and out this month and all its transactions, to edit it, or to add a transaction to it. |
 | **+** | Quick Add: type the amount with the iPhone keyboard, tap a category (most-used first), optionally choose which account to pay from or add to, and tap Add. Date and description are one tap away. |
 | **Plan** | Budgets, Bills and Goals in one place, switched with a toggle at the top. |
-| **You** | Sign in, two-factor, Face ID lock, appearance (System, Light or Dark), alerts, currency, export and legal. |
+| **You** | Sign in, two-factor, Face ID lock, appearance (System, Light or Dark), alerts, **Auto-add Apple Pay** (a ready-made Shortcuts automation, added in two taps, that logs each Apple Pay payment with its shop and a learned category. A **Your cards** list lets you switch cards off and pick the account each card pays from, and a master switch turns auto-add off), currency, export and legal. |
 
 ---
 
