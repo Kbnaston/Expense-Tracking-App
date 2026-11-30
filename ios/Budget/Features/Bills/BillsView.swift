@@ -2,22 +2,47 @@ import SwiftData
 import SwiftUI
 
 struct BillsView: View {
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", bills = "Bills", subscriptions = "Subscriptions"
+        var id: String { rawValue }
+    }
+
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
-    @Query(sort: \Bill.nextDueDate) private var bills: [Bill]
+    @Query(sort: \Bill.nextDueDate) private var allBills: [Bill]
+    @Query(InsightsView.recentEntries) private var entries: [LedgerEntry]
+    @Query private var categories: [BudgetCategory]
+    @State private var filter: Filter = .all
     @State private var editing: Bill?
     @State private var showAdd = false
     @State private var payingBill: Bill?
 
+    private var regular: [Bill] { allBills.filter { !$0.isSubscription } }
+    private var subscriptions: [Bill] { allBills.filter(\.isSubscription) }
+    private var bills: [Bill] {
+        switch filter {
+        case .all: allBills
+        case .bills: regular
+        case .subscriptions: subscriptions
+        }
+    }
+
     private var overdue: [Bill] { bills.filter { BillSchedule.daysUntil($0.nextDueDate) < 0 } }
     private var thisWeek: [Bill] { bills.filter { (0...7).contains(BillSchedule.daysUntil($0.nextDueDate)) } }
     private var later: [Bill] { bills.filter { BillSchedule.daysUntil($0.nextDueDate) > 7 } }
-    private var monthlyTotal: Decimal { bills.reduce(0) { $0 + $1.monthlyCost } }
-    private var subscriptions: [Bill] { bills.filter(\.isSubscription) }
+
+    /// Subscriptions matched against the user's transactions: price rises, double charges, and
+    /// repeating charges that aren't in Bills yet.
+    private var report: Insights.SubscriptionReport {
+        let txns = entries.map(Insights.Txn.init)
+        return Insights.subscriptions(bills: allBills.map(Insights.BillInfo.init), recurring: Insights.recurring(txns))
+    }
 
     var body: some View {
+        let report = report
+        let found = report.items.filter { $0.untracked && !settings.hiddenTips.contains("detected-\($0.key)") }
         List {
-            if bills.isEmpty {
+            if allBills.isEmpty && found.isEmpty {
                 ContentUnavailableView {
                     Label("No bills yet", systemImage: "calendar.badge.clock")
                 } description: {
@@ -28,11 +53,28 @@ struct BillsView: View {
                 .listRowBackground(Color.clear)
             } else {
                 Section {
-                    summary
+                    HStack(spacing: 12) {
+                        totalTile(.bills, title: "Bills", items: regular)
+                        totalTile(.subscriptions, title: "Subscriptions", items: subscriptions)
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                } footer: {
+                    Text(filter == .all ? "Tap a total to show only those." : "Showing \(filter.rawValue.lowercased()) only. Tap again to show all.")
                 }
-                section("Overdue", overdue)
-                section("Due in the next 7 days", thisWeek)
-                section("Later", later)
+                if filter == .subscriptions && !found.isEmpty { foundSection(found) }
+                if bills.isEmpty {
+                    Text(filter == .subscriptions
+                         ? "No subscriptions yet. Turn on \"Subscription\" when adding a bill like a streaming service or gym."
+                         : "No bills yet. Tap + to add rent, utilities or a loan payment.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                }
+                let flags = Dictionary(report.items.compactMap { item in item.billID.map { ($0, item) } }, uniquingKeysWith: { a, _ in a })
+                section("Overdue", overdue, flags: flags)
+                section("Due in the next 7 days", thisWeek, flags: flags)
+                section("Later", later, flags: flags)
             }
         }
         .listStyle(.insetGrouped)
@@ -54,29 +96,80 @@ struct BillsView: View {
         }
     }
 
-    private var summary: some View {
-        HStack {
+    private func total(_ items: [Bill]) -> Decimal { items.reduce(0) { $0 + $1.monthlyCost } }
+
+    /// A monthly total that doubles as a filter: tap to show only those, tap again for everything.
+    private func totalTile(_ kind: Filter, title: String, items: [Bill]) -> some View {
+        let selected = filter == kind
+        return Button {
+            withAnimation(.snappy) { filter = selected ? .all : kind }
+        } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Recurring per month").font(.subheadline).foregroundStyle(.secondary)
-                MoneyText(amount: monthlyTotal).font(.title2.bold())
+                Text("\(title) · \(items.count)").font(.subheadline).foregroundStyle(.secondary)
+                MoneyText(amount: total(items)).font(.title3.bold())
+                Text(selected ? "a month · \(settings.format(total(items) * 12)) a year" : "a month")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("Subscriptions").font(.subheadline).foregroundStyle(.secondary)
-                Text("\(subscriptions.count) · \(settings.format(subscriptions.reduce(0) { $0 + $1.monthlyCost }))/mo")
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(selected ? Theme.accent : Theme.hairline, lineWidth: selected ? 2 : 1)
             }
         }
-        .padding(.vertical, 4)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(selected ? "Shows all bills" : "Shows only \(title.lowercased())")
+    }
+
+    private func foundSection(_ found: [Insights.SubscriptionReport.Item]) -> some View {
+        Section {
+            ForEach(found) { item in
+                HStack(spacing: 12) {
+                    CategoryIcon(symbol: "sparkle.magnifyingglass", colorHex: "#8E8E93")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.name).font(.body.weight(.medium)).lineLimit(1)
+                        Text("About \(settings.format(item.monthlyCost)) a month").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Add") { track(item) }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button { hide(item) } label: { Label("Not a subscription", systemImage: "eye.slash") }
+                }
+            }
+        } header: {
+            Text("Found in your spending")
+        } footer: {
+            Text("These charges repeat at the same price. Add them to get reminders, or swipe left if they aren't subscriptions.")
+        }
+    }
+
+    /// Adds a repeating charge found in transactions to Bills as a subscription.
+    private func track(_ item: Insights.SubscriptionReport.Item) {
+        let bill = Bill(name: item.name, amount: item.monthlyCost, nextDueDate: item.nextDue ?? .now, frequency: .monthly,
+                        isSubscription: true)
+        bill.category = categories.first { $0.key == "subscriptions" }
+        context.insert(bill)
+        try? context.save()
+        if settings.billRemindersEnabled { NotificationManager.shared.scheduleReminder(for: bill) }
+    }
+
+    private func hide(_ item: Insights.SubscriptionReport.Item) {
+        withAnimation { _ = settings.hiddenTips.insert("detected-\(item.key)") }
     }
 
     @ViewBuilder
-    private func section(_ title: String, _ items: [Bill]) -> some View {
+    private func section(_ title: String, _ items: [Bill], flags: [UUID: Insights.SubscriptionReport.Item]) -> some View {
         if !items.isEmpty {
             Section(title) {
                 ForEach(items) { bill in
-                    Button { editing = bill } label: { BillRow(bill: bill) }
+                    Button { editing = bill } label: { BillRow(bill: bill, flag: flags[bill.id]) }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .leading) {
                             Button { payingBill = bill } label: { Label("Paid", systemImage: "checkmark.circle") }
@@ -116,6 +209,9 @@ struct BillsView: View {
 
 struct BillRow: View {
     let bill: Bill
+    /// What Pebble noticed in this bill's charges, if anything.
+    var flag: Insights.SubscriptionReport.Item? = nil
+    @Environment(AppSettings.self) private var settings
 
     private var dueText: (String, Color) {
         let days = BillSchedule.daysUntil(bill.nextDueDate)
@@ -128,6 +224,14 @@ struct BillRow: View {
         }
     }
 
+    private func dueLine(autopay: Bool, subscription: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(dueText.0).foregroundStyle(dueText.1).lineLimit(1).fixedSize()
+            if autopay { Badge(text: "Autopay", color: .blue) }
+            if subscription { Badge(text: "Subscription", color: .purple) }
+        }
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             if let category = bill.category {
@@ -137,12 +241,18 @@ struct BillRow: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(bill.name).font(.body.weight(.medium)).lineLimit(1)
-                HStack(spacing: 6) {
-                    Text(dueText.0).foregroundStyle(dueText.1)
-                    if bill.isAutoPay { Badge(text: "Autopay", color: .blue) }
-                    if bill.isSubscription { Badge(text: "Subscription", color: .purple) }
+                // Drop badges when space is tight so the due date always reads in full.
+                ViewThatFits(in: .horizontal) {
+                    dueLine(autopay: bill.isAutoPay, subscription: bill.isSubscription)
+                    dueLine(autopay: bill.isAutoPay, subscription: false)
+                    dueLine(autopay: false, subscription: false)
                 }
                 .font(.caption)
+                if let increase = flag?.priceIncrease {
+                    Badge(text: "Price up \(settings.format(increase))", color: Theme.warning)
+                } else if flag?.chargedTwice == true {
+                    Badge(text: "Charged twice, check for a duplicate", color: Theme.negative)
+                }
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
@@ -163,6 +273,8 @@ private struct Badge: View {
     var body: some View {
         Text(text)
             .font(.caption2.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(color.opacity(0.15), in: Capsule())

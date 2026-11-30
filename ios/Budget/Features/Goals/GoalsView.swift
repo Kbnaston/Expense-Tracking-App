@@ -6,6 +6,7 @@ struct GoalsView: View {
     @Environment(AppSettings.self) private var settings
     @Query(sort: \SavingsGoal.createdAt) private var allGoals: [SavingsGoal]
     @State private var showAdd = false
+    @State private var showPlanner = false
     @State private var showArchived = false
 
     private var goals: [SavingsGoal] { allGoals.filter { $0.isArchived == showArchived } }
@@ -22,7 +23,10 @@ struct GoalsView: View {
                         Text(showArchived ? "Goals you archive appear here." : "Create a goal like an emergency fund or a trip and track your progress.")
                     } actions: {
                         if !showArchived {
-                            Button("Create a Goal") { showAdd = true }.buttonStyle(.borderedProminent)
+                            VStack(spacing: 10) {
+                                Button("Make a Savings Plan") { showPlanner = true }.buttonStyle(.borderedProminent)
+                                Button("Just Create a Goal") { showAdd = true }
+                            }
                         }
                     }
                     .padding(.top, 60)
@@ -53,11 +57,15 @@ struct GoalsView: View {
                 Button(showArchived ? "Active" : "Archived") { withAnimation { showArchived.toggle() } }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showAdd = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add goal")
+                Menu {
+                    Button("Savings plan", systemImage: "wand.and.stars") { showPlanner = true }
+                    Button("Goal", systemImage: "target") { showAdd = true }
+                } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add goal or savings plan")
             }
         }
         .sheet(isPresented: $showAdd) { GoalEditorView(goal: nil) }
+        .sheet(isPresented: $showPlanner) { SavingsPlanView() }
     }
 }
 
@@ -211,6 +219,11 @@ struct GoalDetailView: View {
         .toolbar {
             Menu {
                 Button("Edit Goal", systemImage: "pencil") { showEditor = true }
+                if settings.homePlanGoalID == goal.id {
+                    Button("Remove from Home", systemImage: "eye.slash") { settings.homePlanGoalID = nil }
+                } else if !goal.isArchived {
+                    Button("Show on Home", systemImage: "house") { settings.homePlanGoalID = goal.id }
+                }
                 Button(goal.isArchived ? "Unarchive" : "Archive", systemImage: "archivebox") {
                     goal.isArchived.toggle()
                     try? context.save()
@@ -225,6 +238,7 @@ struct GoalDetailView: View {
         .sheet(isPresented: $showEditor) { GoalEditorView(goal: goal) }
         .confirmationDialog("Delete \(goal.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Goal", role: .destructive) {
+                if settings.homePlanGoalID == goal.id { settings.homePlanGoalID = nil }
                 context.delete(goal)
                 try? context.save()
                 dismiss()

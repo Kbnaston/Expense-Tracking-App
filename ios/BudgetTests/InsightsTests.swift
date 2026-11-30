@@ -82,31 +82,6 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(report.items.map(\.name), ["Music Plus"])
     }
 
-    // MARK: Runway
-
-    func testRunwayAppliesBillsIncomeAndDailyPace() {
-        let rent = Insights.BillInfo(id: UUID(), name: "Rent", amount: 1000, nextDue: day(11, 25), frequency: .monthly, isSubscription: false)
-        let payroll = Insights.Recurring(name: "Payroll", key: "payroll", kind: .income, frequency: .monthly, lastAmount: 2000,
-                                         previousAmount: 2000, lastDate: day(11, 1), nextExpected: day(12, 1), count: 3, chargedTwiceRecently: false)
-        // $300 of everyday spending in the last 30 days → $10/day. The rent payment itself is left out.
-        let recent = [txn("Groceries", 300, day(11, 10)), txn("Rent", 1000, day(10, 25))]
-        let runway = Insights.runway(startBalance: 1200, bills: [rent], recurringIncome: [payroll], recentTxns: recent,
-                                     days: 30, now: day(11, 20), calendar: cal)
-        XCTAssertEqual(runway.dailySpend, 10)
-        // Nov 25 (5 days in): 1200 − 5×10 − 1000 = 150.
-        XCTAssertEqual(runway.points[5].balance, 150)
-        XCTAssertEqual(runway.lowest?.balance, 100) // Nov 30, the day before payday: 1200 − 10×10 − 1000
-        XCTAssertNil(runway.runsOutOn)
-        XCTAssertEqual(runway.endBalance, 1200 - 300 - 1000 + 2000)
-    }
-
-    func testRunwayWarnsWhenBalanceGoesNegative() {
-        let runway = Insights.runway(startBalance: 100, bills: [], recurringIncome: [], recentTxns: [txn("Food", 600, day(11, 15))],
-                                     days: 30, now: day(11, 20), calendar: cal)
-        XCTAssertEqual(runway.dailySpend, 20)
-        XCTAssertEqual(runway.runsOutOn, cal.startOfDay(for: day(11, 26)))
-    }
-
     // MARK: Patterns
 
     func testTrendsCompareThisMonthPaceWithUsual() {
@@ -130,36 +105,82 @@ final class InsightsTests: XCTestCase {
         XCTAssertTrue(result.up.isEmpty)
     }
 
-    func testSpikesFindUnusuallyLargePurchases() {
-        let shopping = UUID()
-        let history = [20, 25, 30, 22].map { txn("Shop", Decimal($0), day(10, 3), category: shopping) }
-        let this = [txn("Shop", 24, day(11, 3), category: shopping), txn("Big TV", 480, day(11, 9), category: shopping)]
-        let spikes = Insights.spikes(thisMonth: this, history: history)
-        XCTAssertEqual(spikes.map(\.merchant), ["Big TV"])
+    // MARK: Ways to save
+
+    private func ideas(budgets: [Insights.BudgetInfo] = [], spent: [UUID: Decimal] = [:], elapsed: Double = 0.5,
+                       daysLeft: Int = 15, leftover: Decimal? = nil, trendsUp: [Insights.Trend] = [],
+                       subscriptions: Insights.SubscriptionReport = .init(items: []),
+                       hidden: Set<String> = []) -> [Insights.SavingsIdea] {
+        Insights.savingsIdeas(budgets: budgets, spentByCategory: spent, elapsedFraction: elapsed, daysLeft: daysLeft,
+                              leftover: leftover, trendsUp: trendsUp, subscriptions: subscriptions,
+                              monthKey: "2026-11", hidden: hidden)
     }
 
-    // MARK: Savings
+    private func subscription(_ name: String, yearly: Decimal) -> Insights.SubscriptionReport.Item {
+        .init(key: "bill-\(name)", name: name, monthlyCost: yearly / 12, yearlyCost: yearly, nextDue: nil, billID: UUID(),
+              priceIncrease: nil, chargedTwice: false, untracked: false)
+    }
 
-    func testSavingsIdeaMovesHalfOfLeftoverToNeediestGoal() {
-        let leftover = Insights.projectedLeftover(incomeSoFar: 3000, spentSoFar: 1000, elapsedFraction: 0.5) // 3000 − 2000
+    func testHiddenSubscriptionTipMakesRoomForTheNextOne() {
+        let report = Insights.SubscriptionReport(items: [subscription("Gym", yearly: 468), subscription("StreamFlix", yearly: 186)])
+        XCTAssertEqual(ideas(subscriptions: report).first?.subscriptionName, "Gym")
+        let afterHiding = ideas(subscriptions: report, hidden: [Insights.subscriptionTipKey("Gym")])
+        XCTAssertEqual(afterHiding.map(\.subscriptionName), ["StreamFlix"])
+    }
+
+    func testHiddenBudgetTipOnlyLastsForThatMonth() {
+        let dining = UUID()
+        let found = ideas(budgets: [.init(categoryID: dining, limit: 200)], spent: [dining: 150])
+        XCTAssertEqual(found.first?.key, "slow-\(dining)-2026-11")
+        XCTAssertTrue(ideas(budgets: [.init(categoryID: dining, limit: 200)], spent: [dining: 150],
+                            hidden: ["slow-\(dining)-2026-11"]).isEmpty)
+    }
+
+    func testNeverSuggestsMovingMoneyWhenThereIsLeftover() {
+        let leftover = Insights.projectedLeftover(incomeSoFar: 3000, spentSoFar: 1000, elapsedFraction: 0.5)
         XCTAssertEqual(leftover, 1000)
-        let trip = Insights.GoalInfo(id: UUID(), name: "Trip", remaining: 2000, monthlyNeeded: 400, deadline: day(3, 1, 2027))
-        let fund = Insights.GoalInfo(id: UUID(), name: "Fund", remaining: 5000, monthlyNeeded: 100, deadline: nil)
-        let ideas = Insights.savingsIdeas(leftover: leftover, goals: [fund, trip], trendsUp: [],
-                                          subscriptions: .init(items: []))
-        XCTAssertEqual(ideas.first?.kind, .moveLeftover)
-        XCTAssertEqual(ideas.first?.amount, 500)
-        XCTAssertEqual(ideas.first?.goalName, "Trip")
+        XCTAssertTrue(ideas(leftover: leftover).isEmpty)
     }
 
-    func testMoneyAlreadyMovedToGoalsIsNotSuggestedAgain() {
-        let leftover = Insights.projectedLeftover(incomeSoFar: 3000, spentSoFar: 1000, elapsedFraction: 0.5, savedToGoalsThisMonth: 500)
-        XCTAssertEqual(leftover, 500)
+    func testWarnsWhenSpendingPaceIsAheadOfIncome() {
+        let leftover = Insights.projectedLeftover(incomeSoFar: 1000, spentSoFar: 800, elapsedFraction: 0.5) // 1000 − 1600
+        let found = ideas(leftover: leftover)
+        XCTAssertEqual(found.first?.kind, .spendingOverIncome)
+        XCTAssertEqual(found.first?.amount, 600)
     }
 
-    func testNoLeftoverIdeaWhenSpendingOutpacesIncome() {
-        let leftover = Insights.projectedLeftover(incomeSoFar: 1000, spentSoFar: 800, elapsedFraction: 0.5)
-        let ideas = Insights.savingsIdeas(leftover: leftover, goals: [], trendsUp: [], subscriptions: .init(items: []))
-        XCTAssertTrue(ideas.isEmpty)
+    func testTightBudgetSuggestsADailyAmount() {
+        let dining = UUID()
+        // Half the month gone, $150 of $200 spent → on pace for $300. $50 left over 10 days = $5 a day.
+        let found = ideas(budgets: [.init(categoryID: dining, limit: 200)], spent: [dining: 150], daysLeft: 10)
+        XCTAssertEqual(found.first?.kind, .slowDown)
+        XCTAssertEqual(found.first?.amount, 50)
+        XCTAssertEqual(found.first?.perDay, 5)
+    }
+
+    func testOverBudgetComesBeforeTightBudget() {
+        let shopping = UUID(), dining = UUID()
+        let found = ideas(budgets: [.init(categoryID: dining, limit: 200), .init(categoryID: shopping, limit: 100)],
+                          spent: [dining: 150, shopping: 130])
+        XCTAssertEqual(found.map(\.kind), [.overBudget, .slowDown])
+        XCTAssertEqual(found.first?.categoryID, shopping)
+        XCTAssertEqual(found.first?.amount, 30)
+    }
+
+    func testBudgetOnTrackGivesNoTip() {
+        let groceries = UUID()
+        XCTAssertTrue(ideas(budgets: [.init(categoryID: groceries, limit: 600)], spent: [groceries: 250]).isEmpty)
+    }
+
+    func testEarlyBigPurchaseDoesNotWarnOnDayTwo() {
+        let groceries = UUID()
+        XCTAssertTrue(ideas(budgets: [.init(categoryID: groceries, limit: 600)], spent: [groceries: 120], elapsed: 0.05).isEmpty)
+    }
+
+    func testTrendTipSkipsCategoryAlreadyFlaggedForBudget() {
+        let dining = UUID()
+        let trend = Insights.Trend(categoryID: dining, spentSoFar: 150, projected: 300, usual: 150)
+        let found = ideas(budgets: [.init(categoryID: dining, limit: 200)], spent: [dining: 150], trendsUp: [trend])
+        XCTAssertEqual(found.map(\.kind), [.slowDown])
     }
 }

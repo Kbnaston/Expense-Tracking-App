@@ -22,6 +22,8 @@ final class AppSettings {
         static let currency = "settings.currency"
         static let appearance = "settings.appearance"
         static let mainAccount = "settings.mainAccount"
+        static let hiddenTips = "settings.hiddenTips"
+        static let homePlanGoal = "settings.homePlanGoal"
     }
 
     private let defaults: UserDefaults
@@ -43,6 +45,10 @@ final class AppSettings {
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
     /// The account Quick Add uses by default and Home shows first after the total.
     var mainAccountID: UUID? { didSet { defaults.set(mainAccountID?.uuidString, forKey: Key.mainAccount) } }
+    /// Tips and detected subscriptions the user said aren't relevant.
+    var hiddenTips: Set<String> { didSet { defaults.set(Array(hiddenTips), forKey: Key.hiddenTips) } }
+    /// The savings goal shown as a plan card on Home, if the user wants one.
+    var homePlanGoalID: UUID? { didSet { defaults.set(homePlanGoalID?.uuidString, forKey: Key.homePlanGoal) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -59,6 +65,17 @@ final class AppSettings {
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
         mainAccountID = defaults.string(forKey: Key.mainAccount).flatMap(UUID.init(uuidString:))
+        hiddenTips = Set(defaults.stringArray(forKey: Key.hiddenTips) ?? [])
+        homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))
+    }
+
+    /// Forgets month-based tips hidden in earlier months, so the list doesn't grow forever.
+    /// Hidden subscriptions and detected charges stay hidden.
+    func pruneHiddenTips(now: Date = .now) {
+        let month = Insights.monthKey(for: now)
+        let monthly = ["income-", "over-", "slow-", "trim-"]
+        let kept = hiddenTips.filter { key in !monthly.contains(where: key.hasPrefix) || key.hasSuffix(month) }
+        if kept != hiddenTips { hiddenTips = kept }
     }
 
     var needsOnboarding: Bool {

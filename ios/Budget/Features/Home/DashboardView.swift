@@ -48,6 +48,7 @@ private struct DashboardContent: View {
     @Query(sort: \Bill.nextDueDate) private var bills: [Bill]
     @Query(DashboardContent.recentDescriptor) private var recent: [LedgerEntry]
     @Query private var accounts: [Account]
+    @Query private var goals: [SavingsGoal]
 
     static var recentDescriptor: FetchDescriptor<LedgerEntry> {
         var descriptor = FetchDescriptor<LedgerEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])
@@ -105,6 +106,9 @@ private struct DashboardContent: View {
             }
             budgetCard
             if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
+            if isCurrentMonth, let plan = goals.first(where: { $0.id == settings.homePlanGoalID && !$0.isArchived }) {
+                SavingsPlanCard(goal: plan)
+            }
             if isCurrentMonth { InsightsCard() }
             SpendingCard(entries: monthEntries, month: month)
             if !upcomingBills.isEmpty { billsSection }

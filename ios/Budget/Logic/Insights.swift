@@ -178,72 +178,7 @@ enum Insights {
         return SubscriptionReport(items: items.sorted { $0.yearlyCost > $1.yearlyCost })
     }
 
-    // MARK: 2. Cash runway
-
-    struct Runway {
-        struct Point: Identifiable { var date: Date; var balance: Decimal; var id: Date { date } }
-        struct Event: Identifiable { var id = UUID(); var date: Date; var name: String; var amount: Decimal } // + in, − out
-        var points: [Point]
-        var events: [Event]
-        var dailySpend: Decimal
-        var lowest: Point? { points.min { $0.balance < $1.balance } }
-        /// First day the projected balance drops below zero.
-        var runsOutOn: Date? { points.first { $0.balance < 0 }?.date }
-        var endBalance: Decimal? { points.last?.balance }
-    }
-
-    /// Projects your balance day by day: known bills and expected income on their dates,
-    /// plus everyday spending at your recent average pace.
-    static func runway(startBalance: Decimal, bills: [BillInfo], recurringIncome: [Recurring], recentTxns: [Txn],
-                       days: Int = 30, now: Date = .now, calendar: Calendar = .current) -> Runway {
-        let today = calendar.startOfDay(for: now)
-        guard let horizon = calendar.date(byAdding: .day, value: days, to: today) else {
-            return Runway(points: [], events: [], dailySpend: 0)
-        }
-
-        var events: [Runway.Event] = []
-        for bill in bills {
-            var due = bill.nextDue
-            var guardCount = 0
-            while due < horizon && guardCount < 60 {
-                if due >= today { events.append(.init(date: due, name: bill.name, amount: -bill.amount)) }
-                due = BillSchedule.advance(due, by: bill.frequency, calendar: calendar)
-                guardCount += 1
-            }
-        }
-        for income in recurringIncome {
-            var next = income.nextExpected
-            var guardCount = 0
-            while next < horizon && guardCount < 60 {
-                if next >= today { events.append(.init(date: next, name: income.name, amount: income.lastAmount)) }
-                next = BillSchedule.advance(next, by: income.frequency, calendar: calendar)
-                guardCount += 1
-            }
-        }
-
-        // Everyday pace: last 30 days of spending, leaving out bills (already counted on their dates).
-        let windowStart = calendar.date(byAdding: .day, value: -30, to: today) ?? today
-        let everyday = recentTxns.filter {
-            $0.kind == .expense && !$0.isExcluded && $0.date >= windowStart && $0.date < now
-                && !matchesBill(merchant: $0.merchant, amount: $0.amount, bills: bills)
-        }
-        let dailySpend = everyday.reduce(Decimal.zero) { $0 + $1.amount } / 30
-
-        // Each point is the balance at the end of that day, including that day's bills and income.
-        var balance = startBalance
-        var points: [Runway.Point] = [.init(date: today, balance: balance)]
-        for offset in 1...days {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
-                  let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
-            let windowStart = offset == 1 ? today : day // today's remaining events land on the first step
-            balance -= dailySpend
-            balance += events.filter { $0.date >= windowStart && $0.date < nextDay }.reduce(Decimal.zero) { $0 + $1.amount }
-            points.append(.init(date: day, balance: balance))
-        }
-        return Runway(points: points, events: events.sorted { $0.date < $1.date }, dailySpend: dailySpend)
-    }
-
-    // MARK: 3. Spending patterns
+    // MARK: 2. Spending patterns
 
     struct Trend: Identifiable {
         var id: UUID { categoryID }
@@ -253,15 +188,6 @@ enum Insights {
         var usual: Decimal
         var change: Double { usual > 0 ? (projected / usual).doubleValue - 1 : 0 }
         var difference: Decimal { projected - usual }
-    }
-
-    struct Spike: Identifiable {
-        var id: String { "\(merchant)-\(date.timeIntervalSince1970)" }
-        var merchant: String
-        var amount: Decimal
-        var date: Date
-        var categoryID: UUID
-        var typical: Decimal
     }
 
     /// Compares this month's pace per category with the average of the previous `months` months.
@@ -288,74 +214,106 @@ enum Insights {
         return (up, down)
     }
 
-    /// Single purchases this month far above what you usually spend at once in that category.
-    static func spikes(thisMonth: [Txn], history: [Txn], factor: Double = 3, minimum: Decimal = 50) -> [Spike] {
-        let typicalByCategory = Dictionary(grouping: history.filter { $0.kind == .expense && !$0.isExcluded && $0.categoryID != nil }) { $0.categoryID! }
-            .compactMapValues { items -> Decimal? in
-                guard items.count >= 3, let m = median(items.map { $0.amount.doubleValue }) else { return nil }
-                return Decimal(m)
-            }
-        return thisMonth.compactMap { txn -> Spike? in
-            guard txn.kind == .expense, !txn.isExcluded, let id = txn.categoryID, let typical = typicalByCategory[id],
-                  txn.amount >= minimum, txn.amount.doubleValue >= typical.doubleValue * factor else { return nil }
-            return Spike(merchant: txn.merchant, amount: txn.amount, date: txn.date, categoryID: id, typical: typical)
-        }
-        .sorted { $0.amount > $1.amount }
+    // MARK: 3. Ways to save
+
+    /// A category with a monthly limit.
+    struct BudgetInfo {
+        var categoryID: UUID
+        var limit: Decimal
     }
 
-    // MARK: 4. Savings ideas
-
-    struct GoalInfo {
-        var id: UUID
-        var name: String
-        var remaining: Decimal
-        var monthlyNeeded: Decimal?
-        var deadline: Date?
-    }
-
+    /// A cost-cutting tip. Every idea is about spending less, never about moving money around.
     struct SavingsIdea: Identifiable {
-        enum Kind { case moveLeftover, trimCategory, reviewSubscription }
-        var id = UUID()
+        enum Kind: Equatable {
+            /// At this pace, the month's spending will be more than the month's income.
+            case spendingOverIncome
+            /// A category has already gone past its budget.
+            case overBudget
+            /// A category is on pace to go over; `amount` is what's left, `perDay` what's left per remaining day.
+            case slowDown
+            /// A category is running well above its usual monthly amount.
+            case trimCategory
+            /// A subscription worth checking; `amount` is its yearly cost.
+            case reviewSubscription
+        }
+        /// Stable identity, used to remember tips the user hid. Month-based tips come back next month;
+        /// a hidden subscription stays hidden.
+        var key: String
+        var id: String { key }
         var kind: Kind
         var amount: Decimal
-        var goalID: UUID?
-        var goalName: String?
         var categoryID: UUID?
+        var perDay: Decimal?
+        var daysLeft: Int?
         var subscriptionName: String?
     }
 
-    /// Projected money left at month end: this month's income minus spending at the current pace,
-    /// minus anything already put into goals this month (so the same money isn't suggested twice).
-    static func projectedLeftover(incomeSoFar: Decimal, spentSoFar: Decimal, elapsedFraction: Double,
-                                  savedToGoalsThisMonth: Decimal = 0) -> Decimal? {
+    /// Projected money left at month end: this month's income minus spending at the current pace.
+    static func projectedLeftover(incomeSoFar: Decimal, spentSoFar: Decimal, elapsedFraction: Double) -> Decimal? {
         guard incomeSoFar > 0, elapsedFraction > 0 else { return nil }
-        return incomeSoFar - spentSoFar / Decimal(elapsedFraction) - savedToGoalsThisMonth
+        return incomeSoFar - spentSoFar / Decimal(elapsedFraction)
     }
 
-    static func savingsIdeas(leftover: Decimal?, goals: [GoalInfo], trendsUp: [Trend], subscriptions: SubscriptionReport) -> [SavingsIdea] {
+    /// Up to `limit` cost-cutting ideas, most urgent first. Tips whose key is in `hidden` are skipped,
+    /// so the next most useful one takes their place.
+    static func savingsIdeas(budgets: [BudgetInfo], spentByCategory: [UUID: Decimal], elapsedFraction: Double, daysLeft: Int,
+                             leftover: Decimal?, trendsUp: [Trend], subscriptions: SubscriptionReport,
+                             monthKey: String, hidden: Set<String> = [], limit: Int = 4) -> [SavingsIdea] {
         var ideas: [SavingsIdea] = []
-        if let leftover, leftover >= 20 {
-            // Suggest half of the projected leftover, rounded down to the nearest 5, so there's still a buffer.
-            let half = (leftover / 2).doubleValue
-            var amount = Decimal(Int(half / 5) * 5)
-            // The goal that most needs it: behind schedule first, then the nearest deadline.
-            let goal = goals.filter { $0.remaining > 0 }.sorted { a, b in
-                let na = a.monthlyNeeded ?? 0, nb = b.monthlyNeeded ?? 0
-                if na != nb { return na > nb }
-                return (a.deadline ?? .distantFuture) < (b.deadline ?? .distantFuture)
-            }.first
-            if let goal { amount = min(amount, goal.remaining) }
-            if amount >= 5 {
-                ideas.append(.init(kind: .moveLeftover, amount: amount, goalID: goal?.id, goalName: goal?.name))
-            }
+
+        if let leftover, leftover <= -20 {
+            ideas.append(.init(key: "income-\(monthKey)", kind: .spendingOverIncome, amount: -leftover))
         }
-        if let biggest = trendsUp.first {
-            ideas.append(.init(kind: .trimCategory, amount: biggest.difference, categoryID: biggest.categoryID))
+
+        // Budgets already over, biggest overspend first.
+        var flaggedCategories = Set<UUID>()
+        let over = budgets.compactMap { budget -> SavingsIdea? in
+            let spent = spentByCategory[budget.categoryID] ?? 0
+            guard budget.limit > 0, spent > budget.limit else { return nil }
+            return .init(key: "over-\(budget.categoryID)-\(monthKey)", kind: .overBudget, amount: spent - budget.limit,
+                         categoryID: budget.categoryID, daysLeft: daysLeft)
+        }.sorted { $0.amount > $1.amount }
+
+        // Budgets on pace to go over. Wait until a bit of the month has passed (or half the
+        // budget is gone) so one big early purchase doesn't trigger a warning on day 2.
+        let tight = budgets.compactMap { budget -> (idea: SavingsIdea, pace: Double)? in
+            let spent = spentByCategory[budget.categoryID] ?? 0
+            guard budget.limit > 0, spent <= budget.limit, daysLeft > 0, elapsedFraction > 0,
+                  elapsedFraction >= 0.15 || spent >= budget.limit / 2 else { return nil }
+            let projected = spent / Decimal(elapsedFraction)
+            guard projected > budget.limit else { return nil }
+            let remaining = budget.limit - spent
+            let perDay = Decimal(Int((remaining / Decimal(daysLeft)).doubleValue * 100)) / 100
+            return (.init(key: "slow-\(budget.categoryID)-\(monthKey)", kind: .slowDown, amount: remaining,
+                          categoryID: budget.categoryID, perDay: perDay, daysLeft: daysLeft),
+                    (projected / budget.limit).doubleValue)
+        }.sorted { $0.pace > $1.pace }.map(\.idea)
+
+        for idea in over + tight {
+            ideas.append(idea)
+            if let id = idea.categoryID { flaggedCategories.insert(id) }
         }
-        if let priciest = subscriptions.items.first, priciest.yearlyCost >= 60 {
-            ideas.append(.init(kind: .reviewSubscription, amount: priciest.yearlyCost, subscriptionName: priciest.name))
+
+        let trims = trendsUp.filter { !flaggedCategories.contains($0.categoryID) }.map {
+            SavingsIdea(key: "trim-\($0.categoryID)-\(monthKey)", kind: .trimCategory, amount: $0.difference, categoryID: $0.categoryID)
         }
-        return ideas
+        if let trim = trims.first(where: { !hidden.contains($0.key) }) { ideas.append(trim) }
+
+        let reviews = subscriptions.items.filter { $0.yearlyCost >= 60 }.map {
+            SavingsIdea(key: subscriptionTipKey($0.name), kind: .reviewSubscription, amount: $0.yearlyCost, subscriptionName: $0.name)
+        }
+        if let review = reviews.first(where: { !hidden.contains($0.key) }) { ideas.append(review) }
+
+        return Array(ideas.filter { !hidden.contains($0.key) }.prefix(limit))
+    }
+
+    /// Hiding "Review Netflix" hides it for good, whether it's a bill or a charge found in transactions.
+    static func subscriptionTipKey(_ name: String) -> String { "sub-\(normalize(name))" }
+
+    /// "2026-11": month-based tips are hidden for the rest of that month only.
+    static func monthKey(for date: Date, calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", c.year ?? 0, c.month ?? 0)
     }
 
     // MARK: Helpers

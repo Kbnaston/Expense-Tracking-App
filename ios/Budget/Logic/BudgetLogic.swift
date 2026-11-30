@@ -65,8 +65,14 @@ enum GoalMath {
         guard let deadline else { return nil }
         let remaining = target - saved
         guard remaining > 0 else { return 0 }
-        let months = calendar.dateComponents([.month], from: now, to: deadline).month ?? 0
-        return remaining / Decimal(max(months, 1))
+        return remaining / Decimal(monthsUntil(deadline, now: now, calendar: calendar))
+    }
+
+    /// Whole months from today to the deadline (at least 1). Compares calendar days, so a
+    /// date picked as "30 May" counts the same whatever the time of day.
+    static func monthsUntil(_ deadline: Date, now: Date = .now, calendar: Calendar = .current) -> Int {
+        let months = calendar.dateComponents([.month], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: deadline)).month ?? 0
+        return max(months, 1)
     }
 }
 
