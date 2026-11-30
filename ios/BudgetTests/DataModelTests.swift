@@ -19,6 +19,49 @@ final class DataModelTests: XCTestCase {
         XCTAssertNotNil(DefaultData.categoriesByKey(context)["groceries"])
     }
 
+    func testDefaultCategoriesIncludeCommonOnes() throws {
+        DefaultData.seedIfNeeded(context, defaults: freshDefaults())
+        let names = Set(try context.fetch(FetchDescriptor<BudgetCategory>()).map(\.name))
+        for name in ["Food & Drinks", "Groceries", "Transport", "Education", "Pets", "Insurance", "Salary", "Refunds"] {
+            XCTAssertTrue(names.contains(name), "missing \(name)")
+        }
+    }
+
+    func testUpgradeAddsNewCategoriesAndKeepsUserChanges() throws {
+        // A version 1 install: the user renamed Health, deleted Travel and made their own category.
+        let v1: [(String, String, Bool)] = [("dining", "Dining", false), ("health", "Gym & Doctor", false),
+                                            ("other", "Other", false), ("income", "Income", true)]
+        for (index, (key, name, isIncome)) in v1.enumerated() {
+            context.insert(BudgetCategory(name: name, symbol: "star", colorHex: "#000000", isIncome: isIncome, sortOrder: index, key: key))
+        }
+        let coffee = BudgetCategory(name: "Coffee", symbol: "cup.and.saucer.fill", colorHex: "#000000", sortOrder: 4)
+        context.insert(coffee)
+        try context.save()
+
+        let defaults = freshDefaults()
+        DefaultData.seedIfNeeded(context, defaults: defaults)
+        let byKey = DefaultData.categoriesByKey(context)
+        XCTAssertEqual(byKey["dining"]?.name, "Food & Drinks")   // untouched default name → renamed
+        XCTAssertEqual(byKey["health"]?.name, "Gym & Doctor")    // user's own name is kept
+        XCTAssertEqual(byKey["income"]?.name, "Salary")
+        XCTAssertNotNil(byKey["pets"])
+        XCTAssertNotNil(byKey["refunds"])
+        XCTAssertNil(byKey["travel"])                            // deleted on purpose, not brought back
+        XCTAssertGreaterThan(coffee.sortOrder, byKey["otherIncome"]!.sortOrder)
+
+        // Running again changes nothing.
+        let count = try context.fetchCount(FetchDescriptor<BudgetCategory>())
+        DefaultData.seedIfNeeded(context, defaults: defaults)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<BudgetCategory>()), count)
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
     func testCategorySpendingCountsOnlyIncludedExpensesInRange() throws {
         DefaultData.seedIfNeeded(context)
         let dining = try XCTUnwrap(DefaultData.categoriesByKey(context)["dining"])
