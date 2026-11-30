@@ -222,11 +222,14 @@ struct BudgetRow: View {
                 }
                 if let limit = category.monthlyLimit, limit > 0 {
                     let progress = (spent / limit).doubleValue
-                    ProgressBar(value: progress, tint: Theme.budgetColor(progress: progress, warningAt: settings.budgetWarningThreshold))
+                    // The bar wears the category's own colour; only going over turns it red.
+                    // Getting close is shown by the amber "left" text below.
+                    ProgressBar(value: progress, tint: progress >= 1 ? Theme.negative : Color(hex: category.colorHex))
                     let left = limit - spent
                     Text(left >= 0 ? "\(settings.format(left)) left" : "\(settings.format(-left)) over budget")
                         .font(.caption)
-                        .foregroundStyle(left >= 0 ? Color.secondary : Theme.negative)
+                        .foregroundStyle(left < 0 ? Theme.negative
+                                         : progress >= settings.budgetWarningThreshold ? Theme.warning : Color.secondary)
                 }
             }
         }
