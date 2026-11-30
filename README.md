@@ -10,15 +10,30 @@ The app is **local-first**. Your budgets, transactions, bills and goals are stor
 
 ---
 
+## The app at a glance
+
+A clean, minimal design with a warm coral accent, in light and dark mode.
+
+| Tab | What's there |
+|---|---|
+| **Home** | Swipeable balance cards: the total in your bank, savings, e-wallet and cash accounts first, then swipe for each account (main account first). Below: spent and income this month, a "Left to spend" card, the most urgent budget alert, upcoming bills and recent transactions. |
+| **Accounts** | Your total balance, every account, and **All transactions** with search and filters. Tap an account to see its balance, money in and out this month and all its transactions, to edit it, or to add a transaction to it. |
+| **+** | Quick Add: type the amount with the iPhone keyboard, tap a category (most-used first), optionally choose which account to pay from or add to, and tap Add. Date and description are one tap away. |
+| **Plan** | Budgets, Bills and Goals in one place, switched with a toggle at the top. |
+| **You** | Sign in, two-factor, Face ID lock, appearance (System, Light or Dark), alerts, currency, export and legal. |
+
+---
+
 ## Features
 
 | Area | What's included |
 |---|---|
+| **Accounts & balances** | Set a **main account**: it's tagged "Main", shown first on Home and picked automatically in Quick Add. Manual accounts (cash, e-wallets and so on) update their balance as you add, edit or delete transactions; linked bank accounts always show the balance from the bank. |
 | **Account syncing** | Connect banks, credit cards and e-wallets with Plaid Link. Incremental transaction sync, automatic categorization, pending → posted updates, balances, pull-to-refresh, background refresh, and a "Reconnect" flow when a bank needs you to log in again. Manual accounts for cash and anything you can't connect. |
-| **Budgets & categories** | 13 built-in categories (editable icons and colors), monthly limits, progress bars that turn orange/red, an "on pace" indicator, a spending donut chart, a 6-month trend chart and a month switcher. |
+| **Budgets & categories** | 13 built-in categories (editable icons and colors), monthly limits, progress bars that turn amber near the limit and red when over, an "on pace" indicator, a 6-month trend chart and a month switcher. |
 | **Alerts & bill reminders** | Notifications when a category nears or goes over its limit, rapid-purchase alerts, bill and subscription reminders 0–7 days ahead, and "mark paid" that rolls the due date forward. |
 | **Savings goals** | Goals with a target and deadline, "save $X/month" guidance, progress rings, deposits/withdrawals and a history chart. |
-| **Security & privacy** | Face ID / Touch ID App Lock, privacy screen in the app switcher, "Hide amounts" mode, optional 2FA, Keychain-stored sessions, CSV/JSON export, erase-all and in-app account deletion. |
+| **Security & privacy** | Email and password or **Sign in with Google**, Face ID / Touch ID App Lock, privacy screen in the app switcher, "Hide amounts" mode, optional 2FA, Keychain-stored sessions, CSV/JSON export, erase-all and in-app account deletion. |
 | **Legal** | In-app Privacy Policy, Terms of Service, Financial Disclaimer, open-source licenses and a privacy manifest. |
 
 ---
@@ -30,10 +45,11 @@ The app is **local-first**. Your budgets, transactions, bills and goals are stor
 │   ├── Budget.xcodeproj     Open this in Xcode
 │   ├── Budget/              App source, assets, legal docs
 │   │   ├── App/             App entry point and root view
-│   │   ├── Features/        One folder per screen (Home, Budgets, Bills, Goals…)
+│   │   ├── Features/        One folder per screen (Home, Accounts, Transactions, Budgets, Bills, Goals…)
 │   │   ├── Models/          SwiftData models
-│   │   ├── Logic/           Pure, unit-tested budgeting logic
-│   │   ├── Services/        API client, bank sync, notifications, security
+│   │   ├── Logic/           Pure, unit-tested logic (budgets, bills, goals, account balances)
+│   │   ├── Design/          Theme (colors, cards) and shared components
+│   │   ├── Services/        API client, sign-in, bank sync, notifications, security
 │   │   └── Resources/       Assets, legal markdown, privacy manifest
 │   ├── BudgetTests/         Unit tests
 │   ├── Support/             Info.plist and entitlements
@@ -62,7 +78,7 @@ cd Expense-Tracking-App/ios
 open Budget.xcodeproj
 ```
 
-1. Wait for Xcode to download the Plaid LinkKit package (first open only).
+1. Wait for Xcode to download the Plaid LinkKit and Google Sign-In packages (first open only).
 2. Pick an iPhone simulator from the device menu at the top and press **⌘R**.
 3. On the last onboarding screen, tap **Explore with sample data** to see every screen filled in.
 4. Press **⌘U** to run the unit tests.
@@ -115,7 +131,7 @@ The app sends Google's ID token to `POST /auth/google`, and the server checks it
 
 ## Tech stack
 
-**iOS:** SwiftUI, SwiftData, Swift Charts, LocalAuthentication, BackgroundTasks, UserNotifications, Keychain and Plaid LinkKit. iPhone only, portrait, with Dynamic Type, VoiceOver labels, and light and dark mode.
+**iOS:** SwiftUI, SwiftData, Swift Charts, LocalAuthentication, BackgroundTasks, UserNotifications, Keychain, Plaid LinkKit and Google Sign-In. iPhone only, portrait, with Dynamic Type, VoiceOver labels, and light and dark mode.
 
 **Backend:** Express 5, SQLite (better-sqlite3), argon2id password hashing, JWT (jose), TOTP 2FA (otplib), Plaid Node SDK, Zod validation, Helmet and rate limiting.
 
