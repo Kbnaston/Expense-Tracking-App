@@ -22,7 +22,7 @@ struct GoalsView: View {
                         Text("Create a goal like an emergency fund or a trip and track your progress.")
                     } actions: {
                         VStack(spacing: 10) {
-                            Button("Make a Savings Plan") { showPlanner = true }.buttonStyle(.borderedProminent)
+                            Button("Help Me Save") { showPlanner = true }.buttonStyle(.borderedProminent)
                             Button("Just Create a Goal") { showAdd = true }
                         }
                     }
@@ -49,15 +49,16 @@ struct GoalsView: View {
         .background(Theme.background)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Savings plan", systemImage: "wand.and.stars") { showPlanner = true }
-                    Button("Goal", systemImage: "target") { showAdd = true }
-                } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add goal or savings plan")
+                Button { showPlanner = true } label: { Image(systemName: "wand.and.stars") }
+                    .accessibilityLabel("Help me save")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add goal")
             }
         }
         .sheet(isPresented: $showAdd) { GoalEditorView(goal: nil) }
-        .sheet(isPresented: $showPlanner) { SavingsPlanView() }
+        .sheet(isPresented: $showPlanner) { SavingsStartView() }
     }
 }
 

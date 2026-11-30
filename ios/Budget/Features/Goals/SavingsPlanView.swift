@@ -15,6 +15,8 @@ struct SavingsPlanView: View {
     @State private var deadline = Calendar.current.date(byAdding: .month, value: 6, to: .now) ?? .now
     @State private var applyBudgets = true
     @State private var showOnHome = true
+    /// Set when opened from the "What are you saving for?" page, to go back to it.
+    var onBack: (() -> Void)? = nil
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canSave: Bool { !trimmedName.isEmpty && trimmedName.count <= 60 && amount > 0 }
@@ -48,7 +50,9 @@ struct SavingsPlanView: View {
             .navigationTitle("Savings plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    if let onBack { Button("Back", action: onBack) } else { Button("Cancel") { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave) }
             }
         }
