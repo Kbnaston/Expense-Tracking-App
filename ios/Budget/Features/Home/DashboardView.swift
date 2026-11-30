@@ -113,6 +113,7 @@ private struct DashboardContent: View {
             }
             budgetCard
             if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
+            SpendingCard(entries: monthEntries, month: month)
             if !upcomingBills.isEmpty { billsSection }
             recentSection
         }
