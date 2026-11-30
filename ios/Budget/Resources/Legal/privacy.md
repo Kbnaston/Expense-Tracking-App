@@ -4,13 +4,13 @@ _Last updated: November 30, 2026_
 
 > **Template notice:** This policy describes how the app is built. Before publishing, replace every `[bracketed]` placeholder and have it reviewed by a qualified lawyer for the places you operate (for example GDPR, UK GDPR, CCPA/CPRA, PIPEDA, GLBA).
 
-This Privacy Policy explains how [Company Name] ("we", "us") handles information when you use the Budget app and its related services (the "Service").
+This Privacy Policy explains how [Company Name] ("we", "us") handles information when you use the Pebble app and its related services (the "Service").
 
 ## The short version
 
 - Your budgets, transactions, bills and goals are stored **on your iPhone**.
 - An online account is **optional**. Everything works without one.
-- Budget **never connects to your bank** and never asks for your bank password.
+- Pebble **never connects to your bank** and never asks for your bank password.
 - We **never sell** your data, show ads, or track you across apps or websites.
 - You can **export** or **delete** your data at any time from Settings.
 

@@ -1,0 +1,30 @@
+{
+  "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/Budget/Models/DefaultData.swift" : {
+    "const-values" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/DefaultData.swiftconstvalues",
+    "dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/DefaultData.d",
+    "diagnostics" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/DefaultData.dia",
+    "object" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/DefaultData.o",
+    "swift-dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/DefaultData.swiftdeps"
+  },
+  "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/Budget/Models/Models.swift" : {
+    "const-values" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Models.swiftconstvalues",
+    "dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Models.d",
+    "diagnostics" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Models.dia",
+    "object" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Models.o",
+    "swift-dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Models.swiftdeps"
+  },
+  "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/Budget/Models/Persistence.swift" : {
+    "const-values" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Persistence.swiftconstvalues",
+    "dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Persistence.d",
+    "diagnostics" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Persistence.dia",
+    "object" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Persistence.o",
+    "swift-dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/Persistence.swiftdeps"
+  },
+  "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/Budget/Services/APIClient.swift" : {
+    "const-values" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/APIClient.swiftconstvalues",
+    "dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/APIClient.d",
+    "diagnostics" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/APIClient.dia",
+    "object" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/APIClient.o",
+    "swift-dependencies" : "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/Build/Intermediates.noindex/Budget.build/Debug-iphoneos/Budget.build/Objects-normal/arm64/APIClient.swiftdeps"
+  }
+}

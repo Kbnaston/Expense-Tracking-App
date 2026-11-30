@@ -1,0 +1,24 @@
+{
+  "source": "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/Budget/Features/Legal/LegalViews.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "•",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 105
+        }
+      },
+      {
+        "comment": "",
+        "key": "Legal",
+        "location": {
+          "startingColumn": 17,
+          "startingLine": 123
+        }
+      }
+    ]
+  },
+  "version": 1
+}

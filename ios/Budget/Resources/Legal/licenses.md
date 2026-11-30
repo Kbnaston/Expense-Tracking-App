@@ -1,6 +1,6 @@
 # Licenses & Acknowledgements
 
-## Budget
+## Pebble
 Copyright © 2026 [Company Name]. All rights reserved.
 
 ## Google Sign-In for iOS
@@ -10,7 +10,7 @@ Copyright © Google LLC. Used for optional Sign in with Google. Licensed under t
 SwiftUI, SwiftData, Swift Charts, LocalAuthentication and other system frameworks are provided by Apple under the Apple Developer Program License Agreement. SF Symbols are used under Apple's license and only on Apple platforms.
 
 ## Server software
-The Budget server is built with open-source software released under the MIT License:
+The Pebble server is built with open-source software released under the MIT License:
 
 - **Express** — © 2009–2014 TJ Holowaychuk, © 2013–2014 Roman Shtylman, © 2014–2015 Douglas Christopher Wilson
 - **Helmet** — © 2012–2026 Evan Hahn, Adam Baldwin

@@ -82,7 +82,7 @@ struct SettingsView: View {
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Budget is not a bank and does not provide financial advice.")
+                    Text("Pebble is not a bank and does not provide financial advice.")
                 }
             }
             .themedListBackground()
@@ -170,7 +170,7 @@ struct NotificationSettingsView: View {
         Form {
             if status == .denied {
                 Section {
-                    Label("Notifications are turned off for Budget.", systemImage: "bell.slash.fill")
+                    Label("Notifications are turned off for Pebble.", systemImage: "bell.slash.fill")
                         .foregroundStyle(Theme.warning)
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         Link("Open iPhone Settings", destination: url)

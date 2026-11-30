@@ -1,0 +1,4 @@
+module AppAuth {
+umbrella "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/SourcePackages/checkouts/AppAuth-iOS/Sources/AppAuth"
+export *
+}

@@ -15,7 +15,7 @@ const schema = z.object({
     .string()
     .default("")
     .transform((v) => v.split(",").map((id) => id.trim()).filter(Boolean)),
-  APP_NAME: z.string().max(30).default("Budget"),
+  APP_NAME: z.string().max(30).default("Pebble"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 

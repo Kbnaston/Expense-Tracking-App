@@ -1,12 +1,15 @@
-# Budget: iOS Expense Tracker
+<p align="center"><img src="ios/Budget/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="120" alt="Pebble app icon" style="border-radius: 26px"></p>
 
-A native **SwiftUI** budgeting and expense-tracking app for iPhone, with an optional Node.js backend for accounts, Sign in with Google and two-factor authentication.
+<h1 align="center">Pebble</h1>
+<p align="center"><em>Little habits, lasting wealth</em></p>
+
+Pebble is a native **SwiftUI** budgeting and expense-tracking app for iPhone, with an optional Node.js backend for accounts, Sign in with Google and two-factor authentication.
 
 ![Platform](https://img.shields.io/badge/platform-iOS%2017%2B-blue)
 ![Swift](https://img.shields.io/badge/SwiftUI-SwiftData-orange)
 ![Backend](https://img.shields.io/badge/backend-Node%2022%20%2B%20TypeScript-green)
 
-The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. Budget never connects to your bank: you add your accounts and transactions yourself. An online account is optional, and the server never sees your transactions.
+The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. Pebble never connects to your bank: you add your accounts and transactions yourself. An online account is optional, and the server never sees your transactions.
 
 ---
 
@@ -43,7 +46,7 @@ A clean, minimal design with a warm coral accent, in light and dark mode.
 
 ```
 ├── ios/                     SwiftUI app
-│   ├── Budget.xcodeproj     Open this in Xcode
+│   ├── Budget.xcodeproj     Open this in Xcode (the project and target keep the name Budget)
 │   ├── Budget/              App source, assets, legal docs
 │   │   ├── App/             App entry point and root view
 │   │   ├── Features/        One folder per screen (Home, Accounts, Transactions, Insights, Budgets, Bills, Goals…)

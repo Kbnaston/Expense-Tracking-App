@@ -2,7 +2,7 @@
   "name": "budget-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Backend for the Budget iOS app: accounts, Sign in with Google and 2FA.",
+  "description": "Backend for the Pebble iOS app: accounts, Sign in with Google and 2FA.",
   "type": "module",
   "main": "dist/index.js",
   "engines": {

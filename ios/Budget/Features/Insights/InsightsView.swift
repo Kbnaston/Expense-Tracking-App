@@ -230,7 +230,7 @@ struct InsightsView: View {
                         Divider()
                         SubscriptionRow(item: item, onTrack: { track(item) })
                     }
-                    Text("Budget can't see whether you still use a service. Look over the yearly costs and cancel anything you don't need with the provider.")
+                    Text("Pebble can't see whether you still use a service. Look over the yearly costs and cancel anything you don't need with the provider.")
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
                 }
                 .card(padding: 16)

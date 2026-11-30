@@ -301,10 +301,10 @@
 				GOOGLE_CLIENT_ID = "";
 				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.not-configured";
 				INFOPLIST_FILE = Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Budget;
+				INFOPLIST_KEY_CFBundleDisplayName = Pebble;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Budget uses Face ID to keep your financial information private.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Pebble uses Face ID to keep your financial information private.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -336,10 +336,10 @@
 				GOOGLE_CLIENT_ID = "";
 				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.not-configured";
 				INFOPLIST_FILE = Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Budget;
+				INFOPLIST_KEY_CFBundleDisplayName = Pebble;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Budget uses Face ID to keep your financial information private.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Pebble uses Face ID to keep your financial information private.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -55,7 +55,7 @@ enum DataService {
         try? FileManager.default.removeItem(at: folder) // never leave old exports lying around
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let stamp = Date.now.formatted(.iso8601.year().month().day())
-        let url = folder.appending(path: "Budget-\(name)-\(stamp).\(ext)")
+        let url = folder.appending(path: "Pebble-\(name)-\(stamp).\(ext)")
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }

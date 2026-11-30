@@ -69,17 +69,20 @@ struct OnboardingView: View {
     private var welcomePage: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "chart.pie.fill")
-                .font(.system(size: 84))
-                .foregroundStyle(Color.accentColor.gradient)
-                .symbolRenderingMode(.hierarchical)
-            Text("Take control of your money")
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-            Text("See where every dollar goes, stay on budget, and save for what matters, all in one calm, simple place.")
-                .font(.title3)
+            PebbleMark(size: 110)
+            VStack(spacing: 6) {
+                Text(Brand.name)
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                Text(Brand.slogan)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            Text("Track every dollar, stay on budget and save for what matters. Small steps add up.")
+                .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .padding(.top, 8)
             Spacer()
             Spacer()
         }
@@ -114,7 +117,7 @@ struct OnboardingView: View {
                 FeatureRow(symbol: "iphone", color: .teal, title: "Your data stays on your iPhone",
                            text: "Budgets and transactions are stored on this device, not on our servers.")
                 FeatureRow(symbol: "eye.slash.fill", color: .indigo, title: "No bank logins",
-                           text: "Budget never asks for your bank password and never connects to your bank.")
+                           text: "Pebble never asks for your bank password and never connects to your bank.")
                 FeatureRow(symbol: "lock.shield.fill", color: .purple, title: "Locked down",
                            text: "Encrypted connections, optional two-factor sign-in, and no ads or tracking. Ever.")
                 if BiometricAuthenticator.isAvailable {
@@ -136,7 +139,7 @@ struct OnboardingView: View {
                     .font(.largeTitle.bold())
                     .padding(.top, 48)
                 Label {
-                    Text("Budget is a budgeting tool, **not financial advice**. Balances are only as accurate as what you enter, and alerts are best-effort. Always confirm with your bank's official statements.")
+                    Text("Pebble is a budgeting tool, **not financial advice**. Balances are only as accurate as what you enter, and alerts are best-effort. Always confirm with your bank's official statements.")
                 } icon: {
                     Image(systemName: "info.circle.fill").foregroundStyle(.orange)
                 }

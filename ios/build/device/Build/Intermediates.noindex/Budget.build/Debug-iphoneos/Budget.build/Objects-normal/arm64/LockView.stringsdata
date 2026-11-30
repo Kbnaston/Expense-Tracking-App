@@ -1,0 +1,32 @@
+{
+  "source": "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/Budget/Features/Security/LockView.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "Pebble is locked",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 12
+        }
+      },
+      {
+        "comment": "",
+        "key": "Your financial information is protected.",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 14
+        }
+      },
+      {
+        "comment": "",
+        "key": "Unlock with %@",
+        "location": {
+          "startingColumn": 27,
+          "startingLine": 20
+        }
+      }
+    ]
+  },
+  "version": 1
+}

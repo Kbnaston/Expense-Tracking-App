@@ -2,7 +2,7 @@
 
 _Last updated: November 30, 2026_
 
-**Budget is a personal budgeting and expense-tracking tool. It is not a bank, broker, investment adviser, tax adviser, credit counselor or law firm.**
+**Pebble is a personal budgeting and expense-tracking tool. It is not a bank, broker, investment adviser, tax adviser, credit counselor or law firm.**
 
 ## No advice
 Nothing in the app is financial, investment, tax, credit or legal advice, or a recommendation to buy, sell or do anything. Budgets, goals, charts and "monthly needed" figures are simple calculations based on the numbers you enter. Talk to a qualified professional about your situation.

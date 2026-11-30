@@ -8,10 +8,8 @@ struct LockView: View {
             Color(.systemBackground).ignoresSafeArea()
             VStack(spacing: 20) {
                 Spacer()
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 64))
-                    .foregroundStyle(Color.accentColor.gradient)
-                Text("Budget is locked")
+                PebbleMark(size: 80)
+                Text("Pebble is locked")
                     .font(.title2.bold())
                 Text("Your financial information is protected.")
                     .foregroundStyle(.secondary)

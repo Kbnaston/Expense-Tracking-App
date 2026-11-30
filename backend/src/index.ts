@@ -13,7 +13,7 @@ const db = openDatabase(config.DATABASE_PATH);
 const app = createApp(createContext(config, db));
 
 const server = app.listen(config.PORT, () => {
-  console.log(`Budget API listening on :${config.PORT} (${config.NODE_ENV})`);
+  console.log(`Pebble API listening on :${config.PORT} (${config.NODE_ENV})`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

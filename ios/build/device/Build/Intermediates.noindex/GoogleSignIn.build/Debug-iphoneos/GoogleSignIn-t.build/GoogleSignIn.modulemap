@@ -1,0 +1,4 @@
+module GoogleSignIn {
+umbrella header "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/SourcePackages/checkouts/GoogleSignIn-iOS/GoogleSignIn/Sources/Public/GoogleSignIn/GoogleSignIn.h"
+export *
+}

@@ -4,13 +4,13 @@ _Last updated: November 30, 2026_
 
 > **Template notice:** Replace every `[bracketed]` placeholder and have these terms reviewed by a qualified lawyer before release.
 
-These Terms of Service ("Terms") are an agreement between you and [Company Name] ("we", "us") governing your use of the Budget app and related services (the "Service"). By using the Service you agree to these Terms and to our Privacy Policy.
+These Terms of Service ("Terms") are an agreement between you and [Company Name] ("we", "us") governing your use of the Pebble app and related services (the "Service"). By using the Service you agree to these Terms and to our Privacy Policy.
 
 ## 1. Eligibility
 You must be at least 18 years old (or the age of majority where you live) to create an account.
 
 ## 2. The Service
-Budget helps you track spending, set budgets, follow bills and save toward goals using the information you enter. The Service does not connect to your bank and cannot transfer money, make payments, or change anything at your financial institution.
+Pebble helps you track spending, set budgets, follow bills and save toward goals using the information you enter. The Service does not connect to your bank and cannot transfer money, make payments, or change anything at your financial institution.
 
 ## 3. Not financial advice
 The Service is an organizational tool. **It does not provide financial, investment, tax, credit or legal advice**, and nothing in it is a recommendation. Consult a qualified professional before making financial decisions. See the Financial Disclaimer for more.
