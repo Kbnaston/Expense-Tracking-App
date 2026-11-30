@@ -16,9 +16,10 @@ struct AccountsView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text("Total balance").font(.subheadline).foregroundStyle(.secondary)
                     MoneyText(amount: cash).font(.system(size: 40, weight: .semibold, design: .rounded))
+                        
                     HStack(spacing: 16) {
                         Text("Owed \(settings.format(debts))")
                         Text("Net worth \(settings.format(assets - debts))")
@@ -26,8 +27,12 @@ struct AccountsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 }
-                .padding(.vertical, 6)
+                .heroPanel(Theme.accent, shadow: false)
                 .accessibilityElement(children: .combine)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+            }
+            Section {
                 NavigationLink { TransactionsView() } label: {
                     Label("All transactions", systemImage: "list.bullet")
                 }
@@ -72,7 +77,7 @@ struct AccountRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CategoryIcon(symbol: account.kind.symbol, colorHex: account.kind.isLiability ? "#FF453A" : "#118896")
+            AccountBadge(account: account)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(account.displayName).font(.body.weight(.medium)).lineLimit(1)
@@ -119,6 +124,7 @@ struct AccountEditorView: View {
     @State private var institution = ""
     @State private var balance: Decimal = 0
     @State private var isMain = false
+    @State private var colorHex: String?
     @State private var confirmDelete = false
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -136,6 +142,32 @@ struct AccountEditorView: View {
                         CurrencyField(title: "0", value: $balance, currencyCode: settings.currencyCode)
                             .multilineTextAlignment(.trailing)
                     }
+                }
+                Section("Colour") {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 12) {
+                            ForEach(AccountStyle.palette, id: \.self) { hex in
+                                let selected = (colorHex ?? account.map { AccountStyle.defaultHex(for: $0.id) } ?? AccountStyle.palette[0]) == hex
+                                Button { colorHex = hex } label: {
+                                    Circle()
+                                        .fill(Color(hex: hex).gradient)
+                                        .frame(width: 32, height: 32)
+                                        .overlay {
+                                            if selected {
+                                                Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
+                                            }
+                                        }
+                                        .padding(3)
+                                        .overlay { if selected { Circle().strokeBorder(Color(hex: hex), lineWidth: 2) } }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Colour \(hex)")
+                                .accessibilityAddTraits(selected ? .isSelected : [])
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .scrollIndicators(.hidden)
                 }
                 Section {
                     Toggle("Main account", isOn: $isMain)
@@ -165,6 +197,7 @@ struct AccountEditorView: View {
                 kind = account.kind
                 institution = account.institution ?? ""
                 balance = account.balance
+                colorHex = account.colorHex
                 isMain = settings.mainAccountID == account.id
             }
             .confirmationDialog("Delete this account?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -193,6 +226,11 @@ struct AccountEditorView: View {
         target.kind = kind
         target.institution = institution.trimmingCharacters(in: .whitespaces).isEmpty ? nil : institution
         target.balance = balance
+        if let colorHex { target.colorHex = colorHex } else if account == nil {
+            // New accounts take the next colour not already used, so each one looks different.
+            let used = Set((try? context.fetch(FetchDescriptor<Account>()))?.map { $0.colorHex ?? AccountStyle.defaultHex(for: $0.id) } ?? [])
+            target.colorHex = AccountStyle.palette.first { !used.contains($0) } ?? AccountStyle.defaultHex(for: target.id)
+        }
         if isMain {
             settings.mainAccountID = target.id
         } else if settings.mainAccountID == target.id {

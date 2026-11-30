@@ -115,9 +115,10 @@ private struct DashboardContent: View {
         VStack(alignment: .leading, spacing: 20) {
             hero
             HStack(spacing: 12) {
-                StatTile(title: "Spent", amount: spent)
-                StatTile(title: "Income", amount: income, kind: .income)
+                NavigationLink { TransactionsView(month: month) } label: { StatTile(title: "Spent", amount: spent) }
+                NavigationLink { TransactionsView(month: month) } label: { StatTile(title: "Income", amount: income, kind: .income) }
             }
+            .buttonStyle(.plain)
             budgetCard
             if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
             if isCurrentMonth, let plan = goals.first(where: { $0.id == settings.homePlanGoalID }) {
@@ -325,20 +326,22 @@ private struct BalanceCarousel: View {
                 pageDots
             }
         }
-        .padding(20)
-        .background(Theme.heroBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: Theme.accent.opacity(0.28), radius: 14, y: 8)
-        .environment(\.colorScheme, .dark)
+        .heroPanel(pageColor, strength: 1.7)
+        .animation(.easeInOut(duration: 0.3), value: page)
+    }
+
+    /// The panel takes the colour of the account on show; the total uses the theme colour.
+    private var pageColor: Color {
+        ordered.first { $0.id.uuidString == page }?.color ?? Theme.accent
     }
 
     private var totalCard: some View {
         Button { selectedTab = .accounts } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("In your accounts").font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                Text("In your accounts").font(.subheadline).foregroundStyle(.secondary)
                 MoneyText(amount: total)
                     .font(.system(size: 48, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 HStack(spacing: 4) {
@@ -351,7 +354,7 @@ private struct BalanceCarousel: View {
                     }
                 }
                 .font(.footnote)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
@@ -364,33 +367,29 @@ private struct BalanceCarousel: View {
 
     private func accountCard(_ account: Account) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: account.kind.symbol).font(.caption)
+            HStack(spacing: 8) {
+                AccountBadge(account: account, size: 24)
                 Text(account.displayName).lineLimit(1)
-                if account.id == settings.mainAccountID {
-                    Text("Main")
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.white.opacity(0.22), in: Capsule())
-                        .accessibilityLabel("Main account")
-                }
+                if account.id == settings.mainAccountID { MainBadge() }
             }
             .font(.subheadline)
-            .foregroundStyle(.white.opacity(0.85))
+            .foregroundStyle(.secondary)
             MoneyText(amount: account.balance)
                 .font(.system(size: 48, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             HStack(spacing: 4) {
                 Text(account.kind.isLiability ? "Owed" : [account.institution, account.kind.label].compactMap { $0 }.joined(separator: " · "))
                 Spacer()
-                Text("Details").fontWeight(.semibold)
-                Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                Group {
+                    Text("Details").fontWeight(.semibold)
+                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                }
+                .foregroundStyle(account.color)
             }
             .font(.footnote)
-            .foregroundStyle(.white.opacity(0.85))
+            .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
@@ -409,19 +408,19 @@ private struct BalanceCarousel: View {
 
     private func dot(selected: Bool) -> some View {
         Capsule()
-            .fill(selected ? Color.white : Color.white.opacity(0.35))
+            .fill(selected ? pageColor : pageColor.opacity(0.3))
             .frame(width: selected ? 16 : 6, height: 6)
     }
 
     private var emptyCard: some View {
         Button { selectedTab = .accounts } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("In your accounts").font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                Text("In your accounts").font(.subheadline).foregroundStyle(.secondary)
                 Text("Add your bank account").font(.system(size: 30, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                 Text("Add an account in the Accounts tab to see your balance here.")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 
 // MARK: - Enums (stored as raw strings so SwiftData predicates stay simple)
 
@@ -75,6 +76,8 @@ final class Account {
     /// Last digits of the card or account number, shown as "••1234". Optional.
     var mask: String?
     var createdAt: Date
+    /// The account's own colour, chosen by the user. Nil picks one from the palette.
+    var colorHex: String?
 
     @Relationship(deleteRule: .cascade, inverse: \LedgerEntry.account)
     var entries: [LedgerEntry] = []
@@ -96,6 +99,12 @@ final class Account {
 
     /// Positive for assets, negative for debts.
     var netValue: Decimal { kind.isLiability ? -balance : balance }
+
+    /// The colour this account is shown in: the user's choice, or a steady pick from the palette.
+    var color: Color { Color(hex: colorHex ?? AccountStyle.defaultHex(for: id)) }
+
+    /// Up to two letters from the bank (or account) name, for its badge: "DBS", "OCBC" → "OC", "Chase" → "C".
+    var monogram: String { AccountStyle.monogram(institution: institution, name: name) }
 
     var displayName: String {
         if let mask, !mask.isEmpty { return "\(name) ••\(mask)" }

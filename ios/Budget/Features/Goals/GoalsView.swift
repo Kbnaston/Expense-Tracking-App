@@ -36,7 +36,7 @@ struct GoalsView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    .card(padding: 20)
+                    .heroPanel(Theme.accent)
                     ForEach(goals) { goal in
                         NavigationLink { GoalDetailView(goal: goal) } label: { GoalCard(goal: goal) }
                             .buttonStyle(.plain)
@@ -96,7 +96,7 @@ struct GoalCard: View {
                 .foregroundStyle(Color(hex: goal.colorHex))
                 .monospacedDigit()
         }
-        .card()
+        .card(tint: Color(hex: goal.colorHex))
         .accessibilityElement(children: .combine)
     }
 }

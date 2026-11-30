@@ -1,11 +1,14 @@
 import SwiftData
 import SwiftUI
 
-/// Transactions grouped by day, with search and filters. Shows every transaction,
-/// or, given an `account`, that account's details and its transactions.
+/// Transactions grouped by month and then by day, with search and filters. Shows every
+/// transaction; given an `account`, that account's details and its transactions; given a
+/// `month`, just that month's transactions.
 /// Pushed inside a NavigationStack (it doesn't create its own).
 struct TransactionsView: View {
     var account: Account? = nil
+    /// The month on show when opened for one month; the arrows change it.
+    @State private var month: Date?
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -19,15 +22,35 @@ struct TransactionsView: View {
     @State private var showAdd = false
     @State private var editingAccount = false
 
+    init(account: Account? = nil, month: Date? = nil) {
+        self.account = account
+        // An account's page shows one month at a time, starting with this one.
+        _month = State(initialValue: month ?? (account != nil ? .now : nil))
+    }
+
     private struct DayGroup: Identifiable {
         let day: Date
         let entries: [LedgerEntry]
         var id: Date { day }
     }
 
+    private struct MonthGroup: Identifiable {
+        let month: Date
+        let days: [DayGroup]
+        var id: String { "month-\(month.timeIntervalSince1970)" }
+        var all: [LedgerEntry] { days.flatMap(\.entries) }
+        var spent: Decimal { all.filter { $0.kind == .expense && !$0.isExcluded }.reduce(0) { $0 + $1.amount } }
+        var income: Decimal { all.filter { $0.kind == .income && !$0.isExcluded }.reduce(0) { $0 + $1.amount } }
+    }
+
     private var scoped: [LedgerEntry] {
-        guard let account else { return entries }
-        return entries.filter { $0.account?.id == account.id }
+        var result = entries
+        if let account { result = result.filter { $0.account?.id == account.id } }
+        if let month {
+            let range = MonthRange.interval(containing: month)
+            result = result.filter { $0.date >= range.start && $0.date < range.end }
+        }
+        return result
     }
 
     private var filtered: [LedgerEntry] {
@@ -43,47 +66,85 @@ struct TransactionsView: View {
         }
     }
 
-    private var groups: [DayGroup] {
+    private var groups: [MonthGroup] {
         let calendar = Calendar.current
-        return Dictionary(grouping: filtered, by: { calendar.startOfDay(for: $0.date) })
+        let days = Dictionary(grouping: filtered, by: { calendar.startOfDay(for: $0.date) })
             .map { DayGroup(day: $0.key, entries: $0.value) }
-            .sorted { $0.day > $1.day }
+        return Dictionary(grouping: days, by: { MonthRange.interval(containing: $0.day).start })
+            .map { MonthGroup(month: $0.key, days: $0.value.sorted { $0.day > $1.day }) }
+            .sorted { $0.month > $1.month }
+    }
+
+    private var title: String {
+        if let account { return account.name }
+        if month != nil, account == nil { return "Transactions" }
+        return "All transactions"
     }
 
     private var isFiltering: Bool { kindFilter != nil || categoryFilter != nil }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+                .toolbar {
+                    if month == nil, groups.count > 1 {
+                        ToolbarItem(placement: .topBarTrailing) { jumpMenu(proxy) }
+                    }
+                }
+        }
+    }
+
+    private var list: some View {
         List {
             if let account {
                 Section { AccountSummary(account: account, entries: scoped) }
                     .listRowBackground(Theme.card)
             }
+            if let month {
+                // One month at a time: the card has arrows to move between months.
+                Section {
+                    monthSwitcher(month)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
+                }
+            }
             if groups.isEmpty {
                 emptyState.listRowBackground(Color.clear)
             }
             ForEach(groups) { group in
-                Section {
-                    ForEach(group.entries) { entry in
-                        Button { editing = entry } label: { TransactionRow(entry: entry, showsAccount: account == nil) }
-                            .buttonStyle(.plain)
-                            .swipeActions(edge: .trailing) { swipeActions(for: entry) }
+                if month == nil {
+                    Section {
+                        monthHeader(group)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
                     }
-                } header: {
-                    HStack {
-                        Text(group.day.formatted(.dateTime.weekday(.wide).month().day()))
-                        Spacer()
-                        let net = group.entries.reduce(Decimal.zero) { total, e in
-                            guard !e.isExcluded else { return total }
-                            return e.kind == .income ? total + e.amount : e.kind == .expense ? total - e.amount : total
+                    .id(group.id)
+                }
+                ForEach(group.days) { day in
+                    Section {
+                        ForEach(day.entries) { entry in
+                            Button { editing = entry } label: { TransactionRow(entry: entry, showsAccount: account == nil) }
+                                .buttonStyle(.plain)
+                                .swipeActions(edge: .trailing) { swipeActions(for: entry) }
                         }
-                        Text(settings.format(net)).monospacedDigit()
+                    } header: {
+                        HStack {
+                            Text(day.day.formatted(.dateTime.weekday(.wide).day()))
+                            Spacer()
+                            let net = day.entries.reduce(Decimal.zero) { total, e in
+                                guard !e.isExcluded else { return total }
+                                return e.kind == .income ? total + e.amount : e.kind == .expense ? total - e.amount : total
+                            }
+                            Text(settings.format(net)).monospacedDigit()
+                        }
                     }
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
         .themedListBackground()
-        .navigationTitle(account?.name ?? "All transactions")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(account == nil ? .large : .inline)
         .searchable(text: $search, prompt: "Search merchants, notes, categories")
         .toolbar {
@@ -115,6 +176,83 @@ struct TransactionsView: View {
                 AccountEditorView(account: account, onDelete: { dismiss() })
             }
         }
+    }
+
+    /// The month's name with what went out and came in, in a tinted card.
+    private func monthHeader(_ group: MonthGroup) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(group.month.formatted(.dateTime.month(.wide).year()))
+                .font(.title3.bold())
+            totals(spent: group.spent, income: group.income, count: group.all.count)
+        }
+        .card(padding: 14, tint: account?.color ?? Theme.accent)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The single-month card: arrows either side of the month name, then its totals.
+    private func monthSwitcher(_ shown: Date) -> some View {
+        let all = filtered
+        let spent = all.filter { $0.kind == .expense && !$0.isExcluded }.reduce(Decimal.zero) { $0 + $1.amount }
+        let income = all.filter { $0.kind == .income && !$0.isExcluded }.reduce(Decimal.zero) { $0 + $1.amount }
+        let isCurrent = Calendar.current.isDate(shown, equalTo: .now, toGranularity: .month)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Button { shift(-1) } label: {
+                    Image(systemName: "chevron.left").frame(width: 36, height: 36).background(Theme.subtleFill, in: Circle())
+                }
+                .accessibilityLabel("Previous month")
+                Spacer()
+                Text(shown.formatted(.dateTime.month(.wide).year()))
+                    .font(.title3.bold())
+                    .contentTransition(.numericText())
+                Spacer()
+                Button { shift(1) } label: {
+                    Image(systemName: "chevron.right").frame(width: 36, height: 36).background(Theme.subtleFill, in: Circle())
+                }
+                .disabled(isCurrent)
+                .opacity(isCurrent ? 0.35 : 1)
+                .accessibilityLabel("Next month")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .buttonStyle(.plain)
+            totals(spent: spent, income: income, count: all.count)
+        }
+        .card(padding: 14, tint: account?.color ?? Theme.accent)
+    }
+
+    private func shift(_ months: Int) {
+        guard let current = month, let next = Calendar.current.date(byAdding: .month, value: months, to: current) else { return }
+        withAnimation(.snappy) { month = next }
+    }
+
+    private func totals(spent: Decimal, income: Decimal, count: Int) -> some View {
+        HStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Spent").font(.caption).foregroundStyle(.secondary)
+                MoneyText(amount: spent).font(.headline)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Income").font(.caption).foregroundStyle(.secondary)
+                MoneyText(amount: income).font(.headline).foregroundStyle(Theme.positive)
+            }
+            Spacer()
+            Text("\(count) item\(count == 1 ? "" : "s")")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func jumpMenu(_ proxy: ScrollViewProxy) -> some View {
+        Menu {
+            ForEach(groups) { group in
+                Button(group.month.formatted(.dateTime.month(.wide).year())) {
+                    withAnimation { proxy.scrollTo(group.id, anchor: .top) }
+                }
+            }
+        } label: {
+            Image(systemName: "calendar")
+        }
+        .accessibilityLabel("Jump to month")
     }
 
     @ViewBuilder
@@ -166,23 +304,16 @@ struct TransactionsView: View {
     }
 }
 
-/// Balance and this month's money in and out for one account.
+/// The account's name, bank and balance at the top of its page.
 private struct AccountSummary: View {
     let account: Account
     let entries: [LedgerEntry]
     @Environment(AppSettings.self) private var settings
 
-    private var thisMonth: [LedgerEntry] {
-        let interval = MonthRange.interval(containing: .now)
-        return entries.filter { $0.date >= interval.start && $0.date < interval.end && !$0.isExcluded }
-    }
-    private var moneyIn: Decimal { thisMonth.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount } }
-    private var moneyOut: Decimal { thisMonth.filter { $0.kind == .expense }.reduce(0) { $0 + $1.amount } }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                CategoryIcon(symbol: account.kind.symbol, colorHex: account.kind.isLiability ? "#FF453A" : "#118896", size: 44)
+                AccountBadge(account: account, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(account.displayName).font(.headline)
@@ -198,23 +329,8 @@ private struct AccountSummary: View {
                 MoneyText(amount: account.balance)
                     .font(.system(size: 40, weight: .semibold, design: .rounded))
             }
-            HStack(spacing: 12) {
-                flow("In this month", moneyIn, color: Theme.positive)
-                flow("Out this month", moneyOut, color: .primary)
-            }
         }
         .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func flow(_ title: String, _ amount: Decimal, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            MoneyText(amount: amount).font(.subheadline.weight(.semibold)).foregroundStyle(color)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(Theme.subtleFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

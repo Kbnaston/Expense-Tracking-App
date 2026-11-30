@@ -125,7 +125,7 @@ private struct BudgetsContent: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .card(padding: 20)
+        .card(padding: 20, tint: Theme.accent)
     }
 
     /// Compares spending with how far through the month we are.
@@ -241,9 +241,16 @@ struct BudgetRow: View {
 
 struct CategoryDetailView: View {
     let category: BudgetCategory
-    let interval: DateInterval
+    @State private var month: Date
     @State private var showEditor = false
     @State private var editingEntry: LedgerEntry?
+
+    init(category: BudgetCategory, interval: DateInterval) {
+        self.category = category
+        _month = State(initialValue: interval.start)
+    }
+
+    private var interval: DateInterval { MonthRange.interval(containing: month) }
 
     private var entries: [LedgerEntry] {
         category.entries
@@ -254,6 +261,9 @@ struct CategoryDetailView: View {
     var body: some View {
         List {
             Section {
+                MonthPicker(month: $month)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 BudgetRow(category: category, spent: category.spent(in: interval))
             }
             Section(interval.start.formatted(.dateTime.month(.wide).year())) {

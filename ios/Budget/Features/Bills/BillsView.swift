@@ -101,11 +101,13 @@ struct BillsView: View {
     /// A monthly total that doubles as a filter: tap to show only those, tap again for everything.
     private func totalTile(_ kind: Filter, title: String, items: [Bill]) -> some View {
         let selected = filter == kind
+        let tint = kind == .subscriptions ? Color(hex: "#8E3FB0") : Theme.accent
         return Button {
             withAnimation(.snappy) { filter = selected ? .all : kind }
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(title) · \(items.count)").font(.subheadline).foregroundStyle(.secondary)
+                Label("\(title) · \(items.count)", systemImage: kind == .subscriptions ? "repeat" : "doc.text.fill")
+                    .font(.subheadline).foregroundStyle(tint)
                 MoneyText(amount: total(items)).font(.title3.bold())
                 Text(selected ? "a month · \(settings.format(total(items) * 12)) a year" : "a month")
                     .font(.caption).foregroundStyle(.secondary)
@@ -113,10 +115,14 @@ struct BillsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(LinearGradient(colors: [tint.opacity(selected ? 0.32 : 0.22), tint.opacity(0.08)], startPoint: .top, endPoint: .bottom))
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(selected ? Theme.accent : Theme.hairline, lineWidth: selected ? 2 : 1)
+                    .strokeBorder(tint.opacity(selected ? 1 : 0.5), lineWidth: selected ? 2 : 1)
             }
         }
         .buttonStyle(.plain)

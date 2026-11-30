@@ -146,26 +146,8 @@ struct InsightsView: View {
 
     // MARK: Reviews
 
-    /// Last full month, compared with the month before.
-    @ViewBuilder
-    private var monthReview: some View {
-        let calendar = Calendar.current
-        let thisMonth = MonthRange.interval(containing: .now)
-        let last = MonthRange.interval(containing: thisMonth.start.addingTimeInterval(-1))
-        let before = MonthRange.interval(containing: last.start.addingTimeInterval(-1))
-        let budgets = categories.compactMap { category in
-            category.monthlyLimit.map {
-                Insights.BudgetInfo(categoryID: category.id, limit: $0,
-                                    isFixed: DefaultData.fixedCostKeys.contains(category.key ?? ""))
-            }
-        }
-        if let review = Habits.review(entries.map(Insights.Txn.init), interval: last, previous: before, budgets: budgets) {
-            ReviewCard(title: "\(last.start.formatted(.dateTime.month(.wide))) in review",
-                       comparedTo: before.start.formatted(.dateTime.month(.wide)),
-                       review: review, categories: categories)
-                .id(calendar.component(.month, from: last.start))
-        }
-    }
+    /// A full month (last month to start with), compared with the month before.
+    private var monthReview: some View { MonthReviewSection(categories: categories) }
 
     /// In December, the year so far; in January, the whole of last year.
     @ViewBuilder
@@ -317,5 +299,59 @@ struct InsightsCard: View {
 
     private func name(_ id: UUID?) -> String {
         categories.first { $0.id == id }?.name ?? "This category"
+    }
+}
+
+/// Month in review with arrows to look back at any of the last 12 months.
+private struct MonthReviewSection: View {
+    let categories: [BudgetCategory]
+    @State private var month: Date = MonthRange.interval(containing: .now).start.addingTimeInterval(-1)
+
+    private var latest: Date { MonthRange.interval(containing: .now).start.addingTimeInterval(-1) }
+    private var earliest: Date { Calendar.current.date(byAdding: .month, value: -11, to: latest) ?? latest }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            MonthPicker(month: $month, latest: latest, earliest: earliest)
+                .frame(maxWidth: .infinity)
+            MonthReviewContent(month: month, categories: categories)
+                .id(MonthRange.interval(containing: month).start)
+        }
+    }
+}
+
+private struct MonthReviewContent: View {
+    let month: DateInterval
+    let previous: DateInterval
+    let categories: [BudgetCategory]
+    @Query private var entries: [LedgerEntry]
+
+    init(month date: Date, categories: [BudgetCategory]) {
+        let month = MonthRange.interval(containing: date)
+        let previous = MonthRange.interval(containing: month.start.addingTimeInterval(-1))
+        self.month = month
+        self.previous = previous
+        self.categories = categories
+        let start = previous.start, end = month.end
+        _entries = Query(filter: #Predicate<LedgerEntry> { $0.date >= start && $0.date < end })
+    }
+
+    var body: some View {
+        let budgets = categories.compactMap { category in
+            category.monthlyLimit.map {
+                Insights.BudgetInfo(categoryID: category.id, limit: $0,
+                                    isFixed: DefaultData.fixedCostKeys.contains(category.key ?? ""))
+            }
+        }
+        if let review = Habits.review(entries.map(Insights.Txn.init), interval: month, previous: previous, budgets: budgets) {
+            ReviewCard(title: "\(month.start.formatted(.dateTime.month(.wide))) in review",
+                       comparedTo: previous.start.formatted(.dateTime.month(.wide)),
+                       review: review, categories: categories)
+        } else {
+            Text("Nothing recorded in \(month.start.formatted(.dateTime.month(.wide).year())).")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .card(padding: 16)
+        }
     }
 }

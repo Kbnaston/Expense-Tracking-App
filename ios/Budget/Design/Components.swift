@@ -62,7 +62,8 @@ struct ProgressBar: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.subtleFill)
+                // On a coloured panel (white bar) the track is see-through white.
+                Capsule().fill(tint == .white ? Color.white.opacity(0.25) : Theme.subtleFill)
                 Capsule()
                     .fill(tint)
                     .frame(width: max(proxy.size.width * min(max(value, 0), 1), value > 0 ? height : 0))
@@ -94,10 +95,15 @@ struct ProgressRing: View {
 
 struct MonthPicker: View {
     @Binding var month: Date
+    /// The latest month you can move to (this month by default).
+    var latest: Date = .now
+    /// The earliest month you can move to, if there's a limit.
+    var earliest: Date? = nil
 
     var body: some View {
         HStack(spacing: 14) {
             Button { shift(-1) } label: { Image(systemName: "chevron.left") }
+                .disabled(isEarliest)
                 .accessibilityLabel("Previous month")
             Text(month.formatted(isCurrentYear ? .dateTime.month(.wide) : .dateTime.month(.wide).year()))
                 .font(.subheadline.weight(.medium))
@@ -114,7 +120,8 @@ struct MonthPicker: View {
 
     private var isCurrentYear: Bool { Calendar.current.isDate(month, equalTo: .now, toGranularity: .year) }
 
-    private var isCurrentMonth: Bool { Calendar.current.isDate(month, equalTo: .now, toGranularity: .month) }
+    private var isCurrentMonth: Bool { month >= MonthRange.interval(containing: latest).start }
+    private var isEarliest: Bool { earliest.map { month < MonthRange.interval(containing: $0).end } ?? false }
 
     private func shift(_ months: Int) {
         withAnimation(.snappy) {
@@ -143,7 +150,9 @@ struct SectionHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // A short bar in the theme colour marks each section.
+            Capsule().fill(Theme.accent).frame(width: 4, height: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
             Text(title).font(.headline)
             Spacer()
             trailing.font(.subheadline)

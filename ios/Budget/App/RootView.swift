@@ -39,7 +39,10 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: lock.isLocked)
         .animation(.easeInOut(duration: 0.25), value: settings.needsOnboarding)
-        .task { DefaultData.seedIfNeeded(context) }
+        .task {
+            DefaultData.seedIfNeeded(context)
+            AccountStyle.assignMissingColors(context)
+        }
         .onChange(of: scenePhase) { _, phase in
             lock.scenePhaseChanged(phase)
             if phase == .background {
