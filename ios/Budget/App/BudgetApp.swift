@@ -19,6 +19,8 @@ struct BudgetApp: App {
                 .environment(auth)
                 .environment(bankSync)
                 .onOpenURL { url in GoogleSignInFlow.handle(url) }
+                .preferredColorScheme(settings.appearance.colorScheme)
+                .tint(Theme.accent)
         }
         .modelContainer(Persistence.container)
     }

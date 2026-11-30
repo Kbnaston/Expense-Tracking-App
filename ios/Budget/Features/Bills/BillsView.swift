@@ -16,43 +16,41 @@ struct BillsView: View {
     private var subscriptions: [Bill] { bills.filter(\.isSubscription) }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if bills.isEmpty {
-                    ContentUnavailableView {
-                        Label("No bills yet", systemImage: "calendar.badge.clock")
-                    } description: {
-                        Text("Add rent, utilities and subscriptions to get reminders before they're due.")
-                    } actions: {
-                        Button("Add a Bill") { showAdd = true }.buttonStyle(.borderedProminent)
-                    }
-                    .listRowBackground(Color.clear)
-                } else {
-                    Section {
-                        summary
-                    }
-                    section("Overdue", overdue)
-                    section("Due in the next 7 days", thisWeek)
-                    section("Later", later)
+        List {
+            if bills.isEmpty {
+                ContentUnavailableView {
+                    Label("No bills yet", systemImage: "calendar.badge.clock")
+                } description: {
+                    Text("Add rent, utilities and subscriptions to get reminders before they're due.")
+                } actions: {
+                    Button("Add a Bill") { showAdd = true }.buttonStyle(.borderedProminent)
                 }
-            }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Bills")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAdd = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .accessibilityLabel("Add bill")
+                .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    summary
                 }
+                section("Overdue", overdue)
+                section("Due in the next 7 days", thisWeek)
+                section("Later", later)
             }
-            .sheet(item: $editing) { BillEditorView(bill: $0) }
-            .sheet(isPresented: $showAdd) { BillEditorView(bill: nil) }
-            .confirmationDialog("Mark \(payingBill?.name ?? "bill") as paid?", isPresented: Binding(
-                get: { payingBill != nil }, set: { if !$0 { payingBill = nil } }), titleVisibility: .visible) {
-                Button("Paid — add as expense") { if let payingBill { markPaid(payingBill, logExpense: true) } }
-                Button("Paid — don't add expense") { if let payingBill { markPaid(payingBill, logExpense: false) } }
-            } message: {
-                Text("Choose \"don't add\" if your bank account is connected and will import this payment.")
+        }
+        .listStyle(.insetGrouped)
+        .themedListBackground()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add bill")
             }
+        }
+        .sheet(item: $editing) { BillEditorView(bill: $0) }
+        .sheet(isPresented: $showAdd) { BillEditorView(bill: nil) }
+        .confirmationDialog("Mark \(payingBill?.name ?? "bill") as paid?", isPresented: Binding(
+            get: { payingBill != nil }, set: { if !$0 { payingBill = nil } }), titleVisibility: .visible) {
+            Button("Paid — add as expense") { if let payingBill { markPaid(payingBill, logExpense: true) } }
+            Button("Paid — don't add expense") { if let payingBill { markPaid(payingBill, logExpense: false) } }
+        } message: {
+            Text("Choose \"don't add\" if your bank account is connected and will import this payment.")
         }
     }
 

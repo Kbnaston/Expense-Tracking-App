@@ -13,54 +13,51 @@ struct GoalsView: View {
     private var totalTarget: Decimal { goals.reduce(0) { $0 + $1.target } }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    if goals.isEmpty {
-                        ContentUnavailableView {
-                            Label(showArchived ? "No archived goals" : "Start saving", systemImage: "target")
-                        } description: {
-                            Text(showArchived ? "Goals you archive appear here." : "Create a goal like an emergency fund or a trip and track your progress.")
-                        } actions: {
-                            if !showArchived {
-                                Button("Create a Goal") { showAdd = true }.buttonStyle(.borderedProminent)
-                            }
-                        }
-                        .padding(.top, 60)
-                    } else {
+        ScrollView {
+            VStack(spacing: 16) {
+                if goals.isEmpty {
+                    ContentUnavailableView {
+                        Label(showArchived ? "No archived goals" : "Start saving", systemImage: "target")
+                    } description: {
+                        Text(showArchived ? "Goals you archive appear here." : "Create a goal like an emergency fund or a trip and track your progress.")
+                    } actions: {
                         if !showArchived {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Total saved").font(.subheadline).foregroundStyle(.secondary)
-                                MoneyText(amount: totalSaved).font(.system(size: 34, weight: .bold, design: .rounded))
-                                ProgressBar(value: GoalMath.progress(saved: totalSaved, target: totalTarget), height: 10)
-                                Text("of \(settings.format(totalTarget)) across \(goals.count) goal\(goals.count == 1 ? "" : "s")")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .card(padding: 20)
-                        }
-                        ForEach(goals) { goal in
-                            NavigationLink { GoalDetailView(goal: goal) } label: { GoalCard(goal: goal) }
-                                .buttonStyle(.plain)
+                            Button("Create a Goal") { showAdd = true }.buttonStyle(.borderedProminent)
                         }
                     }
+                    .padding(.top, 60)
+                } else {
+                    if !showArchived {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Total saved").font(.subheadline).foregroundStyle(.secondary)
+                            MoneyText(amount: totalSaved).font(.system(size: 34, weight: .bold, design: .rounded))
+                            ProgressBar(value: GoalMath.progress(saved: totalSaved, target: totalTarget), height: 10)
+                            Text("of \(settings.format(totalTarget)) across \(goals.count) goal\(goals.count == 1 ? "" : "s")")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .card(padding: 20)
+                    }
+                    ForEach(goals) { goal in
+                        NavigationLink { GoalDetailView(goal: goal) } label: { GoalCard(goal: goal) }
+                            .buttonStyle(.plain)
+                    }
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 24)
             }
-            .background(Theme.background)
-            .navigationTitle(showArchived ? "Archived Goals" : "Goals")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(showArchived ? "Active" : "Archived") { withAnimation { showArchived.toggle() } }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAdd = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .accessibilityLabel("Add goal")
-                }
-            }
-            .sheet(isPresented: $showAdd) { GoalEditorView(goal: nil) }
+            .padding(.horizontal)
+            .padding(.bottom, 24)
         }
+        .background(Theme.background)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(showArchived ? "Active" : "Archived") { withAnimation { showArchived.toggle() } }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add goal")
+            }
+        }
+        .sheet(isPresented: $showAdd) { GoalEditorView(goal: nil) }
     }
 }
 

@@ -7,10 +7,16 @@ struct MoneyText: View {
     var kind: EntryKind? = nil
 
     var body: some View {
-        Text(text)
-            .foregroundStyle(kind == .income ? Theme.positive : .primary)
-            .monospacedDigit()
-            .contentTransition(.numericText())
+        // Only income gets a color; everything else inherits the surrounding style.
+        Group {
+            if kind == .income {
+                Text(text).foregroundStyle(Theme.positive)
+            } else {
+                Text(text)
+            }
+        }
+        .monospacedDigit()
+        .contentTransition(.numericText())
     }
 
     private var text: String {
@@ -24,38 +30,41 @@ struct MoneyText: View {
     }
 }
 
+/// Soft tinted circle with the category's color on its glyph. `filled` is the selected state.
 struct CategoryIcon: View {
     let symbol: String
     let colorHex: String
     var size: CGFloat = 36
+    var filled = false
 
     var body: some View {
+        let color = Color(hex: colorHex)
         Image(systemName: symbol)
-            .font(.system(size: size * 0.45, weight: .semibold))
-            .foregroundStyle(.white)
+            .font(.system(size: size * 0.42, weight: .medium))
+            .foregroundStyle(filled ? Color.white : color)
             .frame(width: size, height: size)
-            .background(Color(hex: colorHex).gradient, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .background(filled ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(color.opacity(0.14)), in: Circle())
             .accessibilityHidden(true)
     }
 }
 
 extension CategoryIcon {
-    init(category: BudgetCategory?, size: CGFloat = 36) {
-        self.init(symbol: category?.symbol ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: size)
+    init(category: BudgetCategory?, size: CGFloat = 36, filled: Bool = false) {
+        self.init(symbol: category?.symbol ?? "questionmark", colorHex: category?.colorHex ?? "#8E8E93", size: size, filled: filled)
     }
 }
 
 struct ProgressBar: View {
     let value: Double
-    var tint: Color = .accentColor
-    var height: CGFloat = 8
+    var tint: Color = Theme.accent
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
+                Capsule().fill(Theme.subtleFill)
                 Capsule()
-                    .fill(tint.gradient)
+                    .fill(tint)
                     .frame(width: max(proxy.size.width * min(max(value, 0), 1), value > 0 ? height : 0))
             }
         }
@@ -68,15 +77,15 @@ struct ProgressBar: View {
 
 struct ProgressRing: View {
     let progress: Double
-    var color: Color = .accentColor
+    var color: Color = Theme.accent
     var lineWidth: CGFloat = 8
 
     var body: some View {
         ZStack {
-            Circle().stroke(color.opacity(0.18), lineWidth: lineWidth)
+            Circle().stroke(Theme.subtleFill, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(color.gradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .animation(.spring(duration: 0.6), value: progress)
@@ -87,21 +96,23 @@ struct MonthPicker: View {
     @Binding var month: Date
 
     var body: some View {
-        HStack {
+        HStack(spacing: 14) {
             Button { shift(-1) } label: { Image(systemName: "chevron.left") }
                 .accessibilityLabel("Previous month")
-            Spacer()
-            Text(month.formatted(.dateTime.month(.wide).year()))
-                .font(.headline)
+            Text(month.formatted(isCurrentYear ? .dateTime.month(.wide) : .dateTime.month(.wide).year()))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
                 .contentTransition(.numericText())
-            Spacer()
             Button { shift(1) } label: { Image(systemName: "chevron.right") }
                 .disabled(isCurrentMonth)
                 .accessibilityLabel("Next month")
         }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(.secondary)
         .buttonStyle(.borderless)
-        .padding(.horizontal, 4)
     }
+
+    private var isCurrentYear: Bool { Calendar.current.isDate(month, equalTo: .now, toGranularity: .year) }
 
     private var isCurrentMonth: Bool { Calendar.current.isDate(month, equalTo: .now, toGranularity: .month) }
 
@@ -133,7 +144,7 @@ struct SectionHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.bold())
+            Text(title).font(.headline)
             Spacer()
             trailing.font(.subheadline)
         }
@@ -197,7 +208,7 @@ struct ErrorBanner: View {
     var body: some View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
             .font(.footnote)
-            .foregroundStyle(.red)
+            .foregroundStyle(Theme.negative)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

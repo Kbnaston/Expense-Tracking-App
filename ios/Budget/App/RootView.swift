@@ -1,8 +1,16 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 enum AppTab: Hashable {
-    case home, activity, budgets, bills, goals
+    /// `add` is the center + button: it opens Quick Add instead of switching tabs.
+    case home, activity, add, plan, you
+}
+
+/// The three parts of the Plan tab.
+enum PlanSection: String, CaseIterable, Identifiable {
+    case budgets = "Budgets", bills = "Bills", goals = "Goals"
+    var id: String { rawValue }
 }
 
 struct RootView: View {
@@ -48,31 +56,84 @@ struct MainTabView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: AppTab = .home
+    @State private var planSection: PlanSection = .budgets
+    @State private var showQuickAdd = false
+
+    private static let addIcon: UIImage = {
+        let config = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
+        let image = UIImage(systemName: "plus.circle.fill", withConfiguration: config) ?? UIImage()
+        return image.withTintColor(UIColor(Theme.accent), renderingMode: .alwaysOriginal)
+    }()
+
+    /// Tapping the center + opens Quick Add and leaves you on the tab you were on.
+    private var selection: Binding<AppTab> {
+        Binding(get: { tab }, set: { newTab in
+            if newTab == .add { showQuickAdd = true } else { tab = newTab }
+        })
+    }
 
     var body: some View {
-        TabView(selection: $tab) {
-            DashboardView(selectedTab: $tab)
-                .tabItem { Label("Home", systemImage: "house.fill") }
+        TabView(selection: selection) {
+            DashboardView(selectedTab: $tab, planSection: $planSection)
+                .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
             TransactionsView()
-                .tabItem { Label("Activity", systemImage: "list.bullet.rectangle.portrait.fill") }
+                .tabItem { Label("Activity", systemImage: "list.bullet") }
                 .tag(AppTab.activity)
-            BudgetsView()
-                .tabItem { Label("Budgets", systemImage: "chart.pie.fill") }
-                .tag(AppTab.budgets)
-            BillsView()
-                .tabItem { Label("Bills", systemImage: "calendar") }
-                .tag(AppTab.bills)
-            GoalsView()
-                .tabItem { Label("Goals", systemImage: "target") }
-                .tag(AppTab.goals)
+            Color.clear
+                .tabItem {
+                    // Always coral, even when not selected, so the + stands out.
+                    Label {
+                        Text("Add")
+                    } icon: {
+                        Image(uiImage: Self.addIcon)
+                    }
+                }
+                .tag(AppTab.add)
+                .accessibilityLabel("Add a transaction")
+            PlanView(section: $planSection)
+                .tabItem { Label("Plan", systemImage: "square.grid.2x2") }
+                .tag(AppTab.plan)
+            SettingsView(isTab: true)
+                .tabItem { Label("You", systemImage: "person") }
+                .tag(AppTab.you)
         }
+        .sheet(isPresented: $showQuickAdd) { QuickAddView() }
         .task {
             await auth.refreshProfile()
             await bankSync.syncIfStale(context: context)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await bankSync.syncIfStale(context: context) } }
+        }
+    }
+}
+
+/// Budgets, Bills and Goals in one tab, switched with a segmented control.
+struct PlanView: View {
+    @Binding var section: PlanSection
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch section {
+                case .budgets: BudgetsView()
+                case .bills: BillsView()
+                case .goals: GoalsView()
+                }
+            }
+            .background(Theme.background)
+            .navigationTitle("Plan")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("Section", selection: $section) {
+                        ForEach(PlanSection.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 260)
+                }
+            }
         }
     }
 }

@@ -4,6 +4,8 @@ import UIKit
 import UserNotifications
 
 struct SettingsView: View {
+    /// Shown as the "You" tab rather than a sheet.
+    var isTab = false
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
     @Environment(AuthService.self) private var auth
@@ -48,6 +50,11 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker(selection: $settings.appearance) {
+                        ForEach(Appearance.allCases) { Text($0.label).tag($0) }
+                    } label: {
+                        Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
                     NavigationLink { NotificationSettingsView() } label: {
                         Label("Alerts & reminders", systemImage: "bell.badge.fill")
                     }
@@ -78,9 +85,14 @@ struct SettingsView: View {
                     Text("Budget is not a bank and does not provide financial advice.")
                 }
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .themedListBackground()
+            .navigationTitle(isTab ? "You" : "Settings")
+            .navigationBarTitleDisplayMode(isTab ? .large : .inline)
+            .toolbar {
+                if !isTab {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                }
+            }
             .sheet(isPresented: $showSignIn) { SignInView() }
             .sheet(isPresented: $showDeleteAccount) { DeleteAccountView() }
             .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {

@@ -7,25 +7,22 @@ struct BudgetsView: View {
     @State private var showAddCategory = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    MonthPicker(month: $month)
-                    BudgetsContent(month: month)
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 24)
+        ScrollView {
+            VStack(spacing: 16) {
+                MonthPicker(month: $month)
+                BudgetsContent(month: month)
             }
-            .background(Theme.background)
-            .navigationTitle("Budgets")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAddCategory = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .accessibilityLabel("Add category")
-                }
-            }
-            .sheet(isPresented: $showAddCategory) { CategoryEditorView(category: nil) }
+            .padding(.horizontal)
+            .padding(.bottom, 24)
         }
+        .background(Theme.background)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAddCategory = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add category")
+            }
+        }
+        .sheet(isPresented: $showAddCategory) { CategoryEditorView(category: nil) }
     }
 }
 
@@ -148,7 +145,7 @@ private struct BudgetsContent: View {
                 ForEach(trend) { item in
                     BarMark(x: .value("Month", item.start, unit: .month), y: .value("Spent", item.amount))
                         .foregroundStyle(Calendar.current.isDate(item.start, equalTo: month, toGranularity: .month)
-                                         ? Color.accentColor.gradient : Color.accentColor.opacity(0.35).gradient)
+                                         ? Theme.accent : Theme.accent.opacity(0.3))
                         .cornerRadius(6)
                 }
                 if totalBudget > 0 {

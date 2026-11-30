@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Observation
 
 /// User preferences, persisted in UserDefaults. Nothing sensitive is stored here.
@@ -19,6 +20,7 @@ final class AppSettings {
         static let rapidAlerts = "settings.rapidPurchaseAlerts"
         static let billReminders = "settings.billReminders"
         static let currency = "settings.currency"
+        static let appearance = "settings.appearance"
     }
 
     private let defaults: UserDefaults
@@ -37,6 +39,7 @@ final class AppSettings {
     var rapidPurchaseAlertsEnabled: Bool { didSet { defaults.set(rapidPurchaseAlertsEnabled, forKey: Key.rapidAlerts) } }
     var billRemindersEnabled: Bool { didSet { defaults.set(billRemindersEnabled, forKey: Key.billReminders) } }
     var currencyCode: String { didSet { defaults.set(currencyCode, forKey: Key.currency) } }
+    var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -51,6 +54,7 @@ final class AppSettings {
         rapidPurchaseAlertsEnabled = defaults.object(forKey: Key.rapidAlerts) as? Bool ?? true
         billRemindersEnabled = defaults.object(forKey: Key.billReminders) as? Bool ?? true
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
+        appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
     }
 
     var needsOnboarding: Bool {
@@ -63,5 +67,25 @@ final class AppSettings {
 
     func compact(_ amount: Decimal) -> String {
         hideAmounts ? "••••" : amount.compactCurrency(currencyCode)
+    }
+}
+
+/// Light, dark, or follow the iPhone's setting.
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
     }
 }

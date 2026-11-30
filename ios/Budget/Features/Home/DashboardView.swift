@@ -1,68 +1,59 @@
-import Charts
 import SwiftData
 import SwiftUI
 
 struct DashboardView: View {
     @Binding var selectedTab: AppTab
+    @Binding var planSection: PlanSection
     @Environment(BankSyncService.self) private var bankSync
-    @Environment(AuthService.self) private var auth
     @Environment(\.modelContext) private var context
     @State private var month = Date.now
-    @State private var showSettings = false
-    @State private var showAddTransaction = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
                     if bankSync.isSyncing {
-                        ProgressView("Syncing accounts…").font(.footnote)
+                        ProgressView("Syncing accounts…").font(.footnote).frame(maxWidth: .infinity)
                     }
                     if let error = bankSync.lastError {
                         ErrorBanner(message: error).card(padding: 12)
                     }
-                    MonthPicker(month: $month)
-                    DashboardContent(interval: MonthRange.interval(containing: month), selectedTab: $selectedTab)
+                    DashboardContent(month: month, selectedTab: $selectedTab, planSection: $planSection)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
             .background(Theme.background)
-            .navigationTitle(greeting)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
-                        .accessibilityLabel("Settings")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAddTransaction = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .accessibilityLabel("Add transaction")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable { await bankSync.sync(context: context) }
-            .sheet(isPresented: $showSettings) { SettingsView() }
-            .sheet(isPresented: $showAddTransaction) { TransactionEditorView(entry: nil) }
         }
     }
 
-    private var greeting: String {
-        switch Calendar.current.component(.hour, from: .now) {
-        case 5..<12: "Good morning"
-        case 12..<17: "Good afternoon"
-        default: "Good evening"
+    private var header: some View {
+        HStack {
+            MonthPicker(month: $month)
+            Spacer()
+            Button { selectedTab = .you } label: {
+                Image(systemName: "person.crop.circle")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityLabel("You and settings")
         }
+        .padding(.top, 8)
     }
 }
 
 private struct DashboardContent: View {
+    let month: Date
     let interval: DateInterval
     @Binding var selectedTab: AppTab
+    @Binding var planSection: PlanSection
     @Environment(AppSettings.self) private var settings
     @Query private var monthEntries: [LedgerEntry]
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
     @Query(sort: \Bill.nextDueDate) private var bills: [Bill]
-    @Query(filter: #Predicate<SavingsGoal> { !$0.isArchived }, sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
-    @Query private var accounts: [Account]
     @Query(DashboardContent.recentDescriptor) private var recent: [LedgerEntry]
 
     static var recentDescriptor: FetchDescriptor<LedgerEntry> {
@@ -71,28 +62,40 @@ private struct DashboardContent: View {
         return descriptor
     }
 
-    init(interval: DateInterval, selectedTab: Binding<AppTab>) {
+    init(month: Date, selectedTab: Binding<AppTab>, planSection: Binding<PlanSection>) {
+        self.month = month
+        let interval = MonthRange.interval(containing: month)
         self.interval = interval
         _selectedTab = selectedTab
+        _planSection = planSection
         let start = interval.start
         let end = interval.end
         _monthEntries = Query(filter: #Predicate<LedgerEntry> { $0.date >= start && $0.date < end },
                               sort: \LedgerEntry.date, order: .reverse)
     }
 
+    private var isCurrentMonth: Bool { Calendar.current.isDate(month, equalTo: .now, toGranularity: .month) }
     private var spent: Decimal { monthEntries.filter(\.countsTowardBudget).reduce(0) { $0 + $1.amount } }
     private var income: Decimal { monthEntries.filter { $0.kind == .income && !$0.isExcluded }.reduce(0) { $0 + $1.amount } }
     private var budgeted: Decimal { categories.filter { !$0.isIncome }.compactMap(\.monthlyLimit).reduce(0, +) }
+    private var left: Decimal { budgeted - spent }
 
-    private var spendByCategory: [CategorySpend] { CategorySpend.group(monthEntries) }
+    /// Days left in the month including today.
+    private var daysLeft: Int {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let days = calendar.dateComponents([.day], from: today, to: interval.end).day ?? 0
+        return max(days, 1)
+    }
 
-    private var categoryAlerts: [CategoryUsage] {
-        categories.compactMap { category -> CategoryUsage? in
+    /// The category closest to (or furthest over) its limit, if any is past the warning line.
+    private var topAlert: (category: BudgetCategory, ratio: Double)? {
+        categories.compactMap { category -> (BudgetCategory, Double)? in
             guard !category.isIncome, let limit = category.monthlyLimit, limit > 0 else { return nil }
             let ratio = (category.spent(in: interval) / limit).doubleValue
-            return ratio >= settings.budgetWarningThreshold ? CategoryUsage(category: category, ratio: ratio) : nil
+            return ratio >= settings.budgetWarningThreshold ? (category, ratio) : nil
         }
-        .sorted { $0.ratio > $1.ratio }
+        .max { $0.1 < $1.1 }
     }
 
     private var upcomingBills: [Bill] {
@@ -101,190 +104,141 @@ private struct DashboardContent: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            summaryCard
-            if !categoryAlerts.isEmpty { alertsCard }
-            spendingCard
-            if !upcomingBills.isEmpty { billsCard }
-            if !goals.isEmpty { goalsCard }
-            recentCard
-            accountsCard
+        VStack(alignment: .leading, spacing: 20) {
+            hero
+            HStack(spacing: 12) {
+                StatTile(title: "Spent", amount: spent)
+                StatTile(title: "Income", amount: income, kind: .income)
+            }
+            if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
+            if !upcomingBills.isEmpty { billsSection }
+            recentSection
         }
     }
 
-    // MARK: Cards
+    // MARK: Sections
 
-    private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Spent this month").font(.subheadline).foregroundStyle(.secondary)
-            MoneyText(amount: spent).font(.system(size: 40, weight: .bold, design: .rounded))
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 10) {
             if budgeted > 0 {
+                Text(left >= 0 ? "Left to spend" : "Over budget")
+                    .font(.subheadline)
+                    .foregroundStyle(left >= 0 ? Color.secondary : Theme.negative)
+                MoneyText(amount: abs(left))
+                    .font(.system(size: 48, weight: .semibold, design: .rounded))
+                    .foregroundStyle(left >= 0 ? Color.primary : Theme.negative)
                 let progress = (spent / budgeted).doubleValue
-                ProgressBar(value: progress, tint: Theme.budgetColor(progress: progress, warningAt: settings.budgetWarningThreshold), height: 10)
-                HStack {
-                    let left = budgeted - spent
-                    Text(left >= 0 ? "\(settings.format(left)) left" : "\(settings.format(-left)) over")
-                        .foregroundStyle(left >= 0 ? Color.secondary : Theme.negative)
-                    Spacer()
-                    Text("of \(settings.format(budgeted))").foregroundStyle(.secondary)
-                }
-                .font(.subheadline.weight(.medium))
+                ProgressBar(value: progress, tint: Theme.budgetColor(progress: progress, warningAt: settings.budgetWarningThreshold))
+                    .padding(.top, 4)
+                Text(heroCaption)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             } else {
-                Button { selectedTab = .budgets } label: {
-                    Label("Set monthly budgets", systemImage: "plus.circle")
+                Text("Spent this month").font(.subheadline).foregroundStyle(.secondary)
+                MoneyText(amount: spent).font(.system(size: 48, weight: .semibold, design: .rounded))
+                Button {
+                    planSection = .budgets
+                    selectedTab = .plan
+                } label: {
+                    Label("Set monthly budgets", systemImage: "plus")
+                        .font(.subheadline.weight(.medium))
                 }
-                .font(.subheadline.weight(.semibold))
+                .padding(.top, 2)
             }
-            Divider()
-            HStack {
-                Label("Income", systemImage: "arrow.down.circle.fill").foregroundStyle(Theme.positive)
-                Spacer()
-                MoneyText(amount: income)
-            }
-            .font(.subheadline)
         }
-        .card(padding: 20)
+        .padding(.top, 8)
         .accessibilityElement(children: .combine)
     }
 
-    private var alertsCard: some View {
+    private var heroCaption: String {
+        let base = "\(settings.format(spent)) of \(settings.format(budgeted))"
+        guard isCurrentMonth, left > 0 else { return base }
+        if daysLeft == 1 { return "\(base) · last day of the month" }
+        let perDay = left / Decimal(daysLeft)
+        return "\(base) · \(settings.format(perDay))/day for \(daysLeft) day\(daysLeft == 1 ? "" : "s")"
+    }
+
+    private func alertBanner(_ category: BudgetCategory, ratio: Double) -> some View {
+        let over = ratio >= 1
+        return Button {
+            planSection = .budgets
+            selectedTab = .plan
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: over ? "exclamationmark.circle.fill" : "exclamationmark.triangle.fill")
+                Text(over ? "\(category.name) is over budget" : "\(category.name) is at \(Int(ratio * 100))% of budget")
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(over ? Theme.negative : Theme.warning)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(over ? Theme.negative.opacity(0.1) : Theme.warningSoft,
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var billsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(categoryAlerts.prefix(3)) { usage in
-                let category = usage.category
-                let ratio = usage.ratio
-                HStack(spacing: 12) {
-                    Image(systemName: ratio >= 1 ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(ratio >= 1 ? Theme.negative : Theme.warning)
-                    Group {
-                        if ratio >= 1 {
-                            Text("**\(category.name)** is over budget")
-                        } else {
-                            Text("**\(category.name)** is at \(Int(ratio * 100))% of budget")
-                        }
-                    }
-                    .font(.subheadline)
-                    Spacer()
+            SectionHeader(title: "Upcoming") {
+                Button("See all") {
+                    planSection = .bills
+                    selectedTab = .plan
                 }
             }
-        }
-        .card()
-        .onTapGesture { selectedTab = .budgets }
-    }
-
-    private var spendingCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Spending") {
-                Button("Budgets") { selectedTab = .budgets }
-            }
-            if spendByCategory.isEmpty {
-                ContentUnavailableView("No spending yet", systemImage: "chart.pie",
-                                       description: Text("Expenses for this month will appear here."))
-            } else {
-                HStack(alignment: .center, spacing: 16) {
-                    Chart(spendByCategory) { item in
-                        SectorMark(angle: .value("Spent", item.amount.doubleValue), innerRadius: .ratio(0.62), angularInset: 1.5)
-                            .cornerRadius(4)
-                            .foregroundStyle(Color(hex: item.category?.colorHex ?? "#8E8E93"))
-                    }
-                    .chartLegend(.hidden)
-                    .frame(width: 140, height: 140)
-                    .accessibilityLabel("Spending by category chart")
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(spendByCategory.prefix(5)) { item in
-                            HStack(spacing: 8) {
-                                Circle().fill(Color(hex: item.category?.colorHex ?? "#8E8E93")).frame(width: 8, height: 8)
-                                Text(item.category?.name ?? "Uncategorized").lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text(settings.compact(item.amount)).monospacedDigit().foregroundStyle(.secondary)
-                            }
-                            .font(.footnote)
-                        }
-                    }
+            VStack(spacing: 0) {
+                ForEach(upcomingBills) { bill in
+                    BillRow(bill: bill).padding(.vertical, 4)
+                    if bill.id != upcomingBills.last?.id { Divider().padding(.leading, 48) }
                 }
             }
+            .card(padding: 12)
         }
-        .card()
     }
 
-    private var billsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Upcoming bills") {
-                Button("See all") { selectedTab = .bills }
-            }
-            ForEach(upcomingBills) { bill in
-                BillRow(bill: bill)
-            }
-        }
-        .card()
-    }
-
-    private var goalsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Goals") {
-                Button("See all") { selectedTab = .goals }
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
-                    ForEach(goals) { goal in
-                        VStack(spacing: 8) {
-                            ZStack {
-                                ProgressRing(progress: goal.progress, color: Color(hex: goal.colorHex), lineWidth: 7)
-                                Image(systemName: goal.symbol).foregroundStyle(Color(hex: goal.colorHex))
-                            }
-                            .frame(width: 64, height: 64)
-                            Text(goal.name).font(.caption.weight(.medium)).lineLimit(1)
-                            Text("\(Int(goal.progress * 100))%").font(.caption2).foregroundStyle(.secondary)
-                        }
-                        .frame(width: 84)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
-        .card()
-    }
-
-    private var recentCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Recent activity") {
+    private var recentSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Recent") {
                 Button("See all") { selectedTab = .activity }
             }
             if recent.isEmpty {
-                Text("Add a transaction or connect an account to get started.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            } else {
-                ForEach(recent) { entry in
-                    TransactionRow(entry: entry)
-                    if entry.id != recent.last?.id { Divider().padding(.leading, 48) }
-                }
-            }
-        }
-        .card()
-    }
-
-    private var accountsCard: some View {
-        NavigationLink {
-            AccountsView()
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "building.columns.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 36)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Accounts").font(.headline)
-                    Text(accounts.isEmpty ? "Connect a bank or add an account" : "Net worth \(settings.format(accounts.reduce(0) { $0 + $1.netValue }))")
+                VStack(spacing: 6) {
+                    Image(systemName: "plus.circle").font(.title2).foregroundStyle(Theme.accent)
+                    Text("Tap + to add your first expense, or connect a bank in You.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity)
+                .card(padding: 24)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(recent) { entry in
+                        TransactionRow(entry: entry).padding(.vertical, 4)
+                        if entry.id != recent.last?.id { Divider().padding(.leading, 48) }
+                    }
+                }
+                .card(padding: 12)
             }
-            .foregroundStyle(.primary)
         }
-        .card()
+    }
+}
+
+private struct StatTile: View {
+    let title: String
+    let amount: Decimal
+    var kind: EntryKind? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            MoneyText(amount: amount)
+                .font(.headline)
+                .foregroundStyle(kind == .income ? Theme.positive : .primary)
+        }
+        .card(padding: 14)
+        .accessibilityElement(children: .combine)
     }
 }

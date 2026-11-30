@@ -68,18 +68,15 @@ struct TransactionsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .themedListBackground()
             .navigationTitle("Activity")
             .searchable(text: $search, prompt: "Search merchants, notes, categories")
             .refreshable { await bankSync.sync(context: context) }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { filterMenu }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showAdd = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                        .accessibilityLabel("Add transaction")
-                }
+                ToolbarItem(placement: .topBarTrailing) { filterMenu }
             }
             .sheet(item: $editing) { TransactionEditorView(entry: $0) }
-            .sheet(isPresented: $showAdd) { TransactionEditorView(entry: nil) }
+            .sheet(isPresented: $showAdd) { QuickAddView() }
         }
     }
 
@@ -91,7 +88,7 @@ struct TransactionsView: View {
             } description: {
                 Text("Add one manually or connect an account to import them automatically.")
             } actions: {
-                Button("Add Transaction") { showAdd = true }.buttonStyle(.borderedProminent)
+                Button("Add a transaction") { showAdd = true }.buttonStyle(.borderedProminent)
             }
         } else {
             ContentUnavailableView.search(text: search)
@@ -153,10 +150,17 @@ struct TransactionRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.merchant)
-                    .font(.body.weight(.medium))
+                    .font(.body)
                     .lineLimit(1)
                 HStack(spacing: 4) {
-                    Text(entry.category?.name ?? (entry.kind == .transfer ? "Transfer" : "Uncategorized"))
+                    // Quick Add names entries after their category; show the date instead of repeating it.
+                    if let name = entry.category?.name, name != entry.merchant {
+                        Text(name)
+                    } else if entry.category == nil {
+                        Text(entry.kind == .transfer ? "Transfer" : "Uncategorized")
+                    } else {
+                        Text(entry.date.formatted(.dateTime.month().day()))
+                    }
                     if entry.isPending { Text("· Pending").italic() }
                     if entry.isExcluded { Image(systemName: "eye.slash").accessibilityLabel("Excluded") }
                 }
@@ -167,7 +171,7 @@ struct TransactionRow: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 MoneyText(amount: entry.amount, kind: entry.kind)
-                    .font(.body.weight(.semibold))
+                    .font(.body.weight(.medium))
                 if let account = entry.account {
                     Text(account.name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
