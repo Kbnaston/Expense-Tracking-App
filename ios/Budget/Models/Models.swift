@@ -231,6 +231,8 @@ final class SavingsGoal {
     /// No longer used (goals can't be archived). Kept so existing data still opens.
     var isArchived: Bool
     var createdAt: Date
+    /// The step-by-step savings plan made for this goal, if any (JSON of StoredSavingsPlan).
+    var planData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \GoalContribution.goal)
     var contributions: [GoalContribution] = []
@@ -247,6 +249,11 @@ final class SavingsGoal {
     }
 
     var saved: Decimal { contributions.reduce(Decimal.zero) { $0 + $1.amount } }
+
+    var plan: StoredSavingsPlan? {
+        get { planData.flatMap { try? JSONDecoder().decode(StoredSavingsPlan.self, from: $0) } }
+        set { planData = newValue.flatMap { try? JSONEncoder().encode($0) } }
+    }
     var progress: Double { GoalMath.progress(saved: saved, target: target) }
     var isComplete: Bool { saved >= target }
 }

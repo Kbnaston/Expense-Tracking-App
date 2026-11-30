@@ -140,7 +140,7 @@ struct InsightsView: View {
         .background(Theme.background)
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.large)
-        .sheet(isPresented: $showPlanner) { SavingsPlanView() }
+        .sheet(isPresented: $showPlanner) { SavingsCoachView() }
         .onAppear { settings.pruneHiddenTips() }
     }
 
