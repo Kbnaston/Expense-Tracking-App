@@ -121,8 +121,11 @@ struct InsightsView: View {
         let ideas = InsightsSnapshot.build(entries: entries, bills: bills, categories: categories, hidden: settings.hiddenTips).ideas
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                planSection
+                monthReview
+                yearReview
                 tipsSection(ideas)
+                HabitsSection(entries: entries)
+                planSection
                 Label("Worked out on this iPhone from what you've entered. Estimates, not financial advice.",
                       systemImage: "lock.iphone")
                     .font(.footnote)
@@ -136,6 +139,38 @@ struct InsightsView: View {
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showPlanner) { SavingsPlanView() }
         .onAppear { settings.pruneHiddenTips() }
+    }
+
+    // MARK: Reviews
+
+    /// Last full month, compared with the month before.
+    @ViewBuilder
+    private var monthReview: some View {
+        let calendar = Calendar.current
+        let thisMonth = MonthRange.interval(containing: .now)
+        let last = MonthRange.interval(containing: thisMonth.start.addingTimeInterval(-1))
+        let before = MonthRange.interval(containing: last.start.addingTimeInterval(-1))
+        let budgets = categories.compactMap { category in
+            category.monthlyLimit.map { Insights.BudgetInfo(categoryID: category.id, limit: $0) }
+        }
+        if let review = Habits.review(entries.map(Insights.Txn.init), interval: last, previous: before, budgets: budgets) {
+            ReviewCard(title: "\(last.start.formatted(.dateTime.month(.wide))) in review",
+                       comparedTo: before.start.formatted(.dateTime.month(.wide)),
+                       review: review, categories: categories)
+                .id(calendar.component(.month, from: last.start))
+        }
+    }
+
+    /// In December, the year so far; in January, the whole of last year.
+    @ViewBuilder
+    private var yearReview: some View {
+        let calendar = Calendar.current
+        let month = calendar.component(.month, from: .now)
+        if month == 12 || month == 1,
+           let year = calendar.dateInterval(of: .year, for: month == 1 ? calendar.date(byAdding: .year, value: -1, to: .now)! : .now) {
+            let label = year.start.formatted(.dateTime.year())
+            YearReviewSection(year: year, title: month == 12 ? "\(label) so far" : "\(label) in review")
+        }
     }
 
     // MARK: Savings plan
