@@ -16,7 +16,7 @@ A clean, minimal design with a warm coral accent, in light and dark mode.
 
 | Tab | What's there |
 |---|---|
-| **Home** | Swipeable balance cards: the total in your bank, savings, e-wallet and cash accounts first, then swipe for each account (main account first). Below: spent and income this month, a "Left to spend" card, the most urgent budget alert, upcoming bills and recent transactions. |
+| **Home** | Swipeable balance cards: the total in your bank, savings, e-wallet and cash accounts first, then swipe for each account (main account first). Below: spent and income this month, a "Left to spend" card, the most urgent budget alert, an **Insights** card, a **spending-by-category pie chart**, upcoming bills and recent transactions. |
 | **Accounts** | Your total balance, every account, and **All transactions** with search and filters. Tap an account to see its balance, money in and out this month and all its transactions, to edit it, or to add a transaction to it. |
 | **+** | Quick Add: type the amount with the iPhone keyboard, tap a category (most-used first), optionally choose which account to pay from or add to, and tap Add. Date and description are one tap away. |
 | **Plan** | Budgets, Bills and Goals in one place, switched with a toggle at the top. |
@@ -28,6 +28,8 @@ A clean, minimal design with a warm coral accent, in light and dark mode.
 
 | Area | What's included |
 |---|---|
+| **Insights** | Worked out on the iPhone from what you've entered; nothing leaves the device. **Cash runway**: a 30-day balance projection from your bills, regular income and spending pace, with a warning before you run low. **Spending patterns**: categories running well above or below your usual, and unusually large purchases. **Subscription check**: monthly and yearly cost, price rises, double charges, and repeating charges not yet in Bills. **Savings ideas**: move part of this month's projected leftover into a goal in one tap, and more. |
+| **Spending by category** | A pie chart of the month's expenses on Home, and a full breakdown page where you can tap a slice, see each category's share, and switch months. |
 | **Accounts & balances** | Set a **main account**: it's tagged "Main", shown first on Home and picked automatically in Quick Add. Each account's balance updates as you add, edit or delete transactions for it. |
 | **Budgets & categories** | 13 built-in categories (editable icons and colors), monthly limits, progress bars that turn amber near the limit and red when over, an "on pace" indicator, a 6-month trend chart and a month switcher. |
 | **Alerts & bill reminders** | Notifications when a category nears or goes over its limit, rapid-purchase alerts, bill and subscription reminders 0–7 days ahead, and "mark paid" that rolls the due date forward. |
@@ -44,9 +46,9 @@ A clean, minimal design with a warm coral accent, in light and dark mode.
 │   ├── Budget.xcodeproj     Open this in Xcode
 │   ├── Budget/              App source, assets, legal docs
 │   │   ├── App/             App entry point and root view
-│   │   ├── Features/        One folder per screen (Home, Accounts, Transactions, Budgets, Bills, Goals…)
+│   │   ├── Features/        One folder per screen (Home, Accounts, Transactions, Insights, Budgets, Bills, Goals…)
 │   │   ├── Models/          SwiftData models
-│   │   ├── Logic/           Pure, unit-tested logic (budgets, bills, goals, account balances)
+│   │   ├── Logic/           Pure, unit-tested logic (budgets, bills, goals, account balances, insights)
 │   │   ├── Design/          Theme (colors, cards) and shared components
 │   │   ├── Services/        API client, sign-in, notifications, security
 │   │   └── Resources/       Assets, legal markdown, privacy manifest
