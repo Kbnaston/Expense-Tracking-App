@@ -55,6 +55,7 @@ private struct DashboardContent: View {
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
     @Query(sort: \Bill.nextDueDate) private var bills: [Bill]
     @Query(DashboardContent.recentDescriptor) private var recent: [LedgerEntry]
+    @Query private var accounts: [Account]
 
     static var recentDescriptor: FetchDescriptor<LedgerEntry> {
         var descriptor = FetchDescriptor<LedgerEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])
@@ -110,6 +111,7 @@ private struct DashboardContent: View {
                 StatTile(title: "Spent", amount: spent)
                 StatTile(title: "Income", amount: income, kind: .income)
             }
+            budgetCard
             if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
             if !upcomingBills.isEmpty { billsSection }
             recentSection
@@ -119,34 +121,39 @@ private struct DashboardContent: View {
     // MARK: Sections
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if budgeted > 0 {
-                Text(left >= 0 ? "Left to spend" : "Over budget")
-                    .font(.subheadline)
-                    .foregroundStyle(left >= 0 ? Color.secondary : Theme.negative)
-                MoneyText(amount: abs(left))
-                    .font(.system(size: 48, weight: .semibold, design: .rounded))
-                    .foregroundStyle(left >= 0 ? Color.primary : Theme.negative)
-                let progress = (spent / budgeted).doubleValue
-                ProgressBar(value: progress, tint: Theme.budgetColor(progress: progress, warningAt: settings.budgetWarningThreshold))
-                    .padding(.top, 4)
-                Text(heroCaption)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Spent this month").font(.subheadline).foregroundStyle(.secondary)
-                MoneyText(amount: spent).font(.system(size: 48, weight: .semibold, design: .rounded))
-                Button {
-                    planSection = .budgets
-                    selectedTab = .plan
-                } label: {
+        BalanceCarousel(accounts: accounts, selectedTab: $selectedTab)
+            .padding(.top, 8)
+    }
+
+    /// This month's budget: left to spend and a progress bar.
+    private var budgetCard: some View {
+        Button {
+            planSection = .budgets
+            selectedTab = .plan
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                if budgeted > 0 {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(left >= 0 ? "Left to spend" : "Over budget")
+                            .font(.subheadline)
+                            .foregroundStyle(left >= 0 ? Color.secondary : Theme.negative)
+                        Spacer()
+                        MoneyText(amount: abs(left))
+                            .font(.headline)
+                            .foregroundStyle(left >= 0 ? Color.primary : Theme.negative)
+                    }
+                    let progress = (spent / budgeted).doubleValue
+                    ProgressBar(value: progress, tint: Theme.budgetColor(progress: progress, warningAt: settings.budgetWarningThreshold))
+                    Text(heroCaption).font(.caption).foregroundStyle(.secondary)
+                } else {
                     Label("Set monthly budgets", systemImage: "plus")
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.accent)
                 }
-                .padding(.top, 2)
             }
+            .card(padding: 14)
         }
-        .padding(.top, 8)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
     }
 
@@ -201,7 +208,7 @@ private struct DashboardContent: View {
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: "Recent") {
-                Button("See all") { selectedTab = .activity }
+                NavigationLink("See all") { TransactionsView() }
             }
             if recent.isEmpty {
                 VStack(spacing: 6) {
@@ -240,5 +247,144 @@ private struct StatTile: View {
         }
         .card(padding: 14)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Swipe through balances: the total first, then the main account, then every other account.
+private struct BalanceCarousel: View {
+    let accounts: [Account]
+    @Binding var selectedTab: AppTab
+    @Environment(AppSettings.self) private var settings
+    @State private var page: String? = "total"
+
+    private var spendable: [Account] { accounts.filter(\.kind.isSpendable) }
+    private var total: Decimal { spendable.reduce(0) { $0 + $1.balance } }
+    private var owedOnCards: Decimal { accounts.filter { $0.kind == .credit }.reduce(0) { $0 + $1.balance } }
+
+    /// Main account first, then spendable accounts, then cards, loans and investments.
+    private var ordered: [Account] {
+        accounts.sorted { a, b in
+            let mainA = a.id == settings.mainAccountID, mainB = b.id == settings.mainAccountID
+            if mainA != mainB { return mainA }
+            if a.kind.isSpendable != b.kind.isSpendable { return a.kind.isSpendable }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if accounts.isEmpty {
+                emptyCard
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        totalCard
+                            .containerRelativeFrame(.horizontal)
+                            .id("total")
+                        ForEach(ordered) { account in
+                            NavigationLink { TransactionsView(account: account) } label: { accountCard(account) }
+                                .buttonStyle(.plain)
+                                .containerRelativeFrame(.horizontal)
+                                .id(account.id.uuidString)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollIndicators(.hidden)
+                .scrollPosition(id: $page)
+                .frame(height: 132)
+                pageDots
+            }
+        }
+    }
+
+    private var totalCard: some View {
+        Button { selectedTab = .accounts } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("In your accounts").font(.subheadline).foregroundStyle(.secondary)
+                MoneyText(amount: total)
+                    .font(.system(size: 48, weight: .semibold, design: .rounded))
+                    .foregroundStyle(total < 0 ? Theme.negative : Color.primary)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text("\(spendable.count) account\(spendable.count == 1 ? "" : "s")")
+                    if owedOnCards > 0 { Text("· \(settings.format(owedOnCards)) owed on cards") }
+                    Spacer()
+                    if accounts.count > 0 {
+                        Text("Swipe").foregroundStyle(.tertiary)
+                        Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Total in your accounts, \(settings.format(total))")
+        .accessibilityHint("Swipe left to see each account")
+    }
+
+    private func accountCard(_ account: Account) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: account.kind.symbol).font(.caption)
+                Text(account.displayName).lineLimit(1)
+                if account.id == settings.mainAccountID { MainBadge() }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            MoneyText(amount: account.balance)
+                .font(.system(size: 48, weight: .semibold, design: .rounded))
+                .foregroundStyle(account.kind.isLiability ? Theme.negative : Color.primary)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            HStack(spacing: 4) {
+                Text(account.kind.isLiability ? "Owed" : [account.institution, account.kind.label].compactMap { $0 }.joined(separator: " · "))
+                Spacer()
+                Text("Details").foregroundStyle(Theme.accent)
+                Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var pageDots: some View {
+        HStack(spacing: 6) {
+            dot(selected: page == "total" || page == nil)
+            ForEach(ordered) { account in dot(selected: page == account.id.uuidString) }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.snappy, value: page)
+        .accessibilityHidden(true)
+    }
+
+    private func dot(selected: Bool) -> some View {
+        Capsule()
+            .fill(selected ? Theme.accent : Theme.hairline)
+            .frame(width: selected ? 16 : 6, height: 6)
+    }
+
+    private var emptyCard: some View {
+        Button { selectedTab = .accounts } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("In your accounts").font(.subheadline).foregroundStyle(.secondary)
+                Text("Add your bank account").font(.system(size: 30, weight: .semibold, design: .rounded))
+                Text("Connect a bank or add an account to see your balance here.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

@@ -25,7 +25,13 @@ struct QuickAddView: View {
     private static let collapsedCount = 7
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
-    init() {
+    /// Set when opened from an account's page; otherwise the main account is used.
+    private let presetAccountID: UUID?
+
+    /// Adding from an account's page puts the transaction in that account.
+    init(account: Account? = nil) {
+        presetAccountID = account?.id
+        _accountID = State(initialValue: account?.id)
         // Recent history decides which categories show first.
         let cutoff = Calendar.current.date(byAdding: .day, value: -90, to: .now) ?? .distantPast
         _recentEntries = Query(filter: #Predicate<LedgerEntry> { $0.date >= cutoff })
@@ -62,7 +68,7 @@ struct QuickAddView: View {
 
     private var detailsSummary: String {
         let day = Calendar.current.isDateInToday(date) ? "Today" : date.formatted(.dateTime.month().day())
-        let parts = [day, selectedAccount?.displayName, merchant.isEmpty ? nil : merchant].compactMap { $0 }
+        let parts = [day, merchant.isEmpty ? nil : merchant].compactMap { $0 }
         return parts.joined(separator: " · ")
     }
 
@@ -92,9 +98,11 @@ struct QuickAddView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Details: \(detailsSummary)")
-                    .accessibilityHint(showDetails ? "Hides date, account and description" : "Shows date, account and description")
+                    .accessibilityHint(showDetails ? "Hides date and description" : "Shows date and description")
 
                     if showDetails { details.transition(.opacity.combined(with: .move(edge: .top))) }
+
+                    if !accounts.isEmpty { accountPicker }
 
                     categoryGrid
                 }
@@ -112,7 +120,12 @@ struct QuickAddView: View {
                     Button("Add", action: save).bold().disabled(!canSave)
                 }
             }
-            .onAppear { amountFocused = true }
+            .onAppear {
+                if presetAccountID == nil, let main = settings.mainAccountID, accounts.contains(where: { $0.id == main }) {
+                    accountID = main
+                }
+                amountFocused = true
+            }
             .onChange(of: kind) {
                 if let selected = categories.first(where: { $0.id == categoryID }), selected.isIncome != (kind == .income) {
                     categoryID = nil
@@ -156,17 +169,62 @@ struct QuickAddView: View {
             Divider()
             DatePicker("Date", selection: $date, in: ...Date.now.addingTimeInterval(86_400 * 365), displayedComponents: [.date])
                 .padding(.vertical, 6)
-            if !accounts.isEmpty {
-                Divider()
-                Picker("Account", selection: $accountID) {
-                    Text("None").tag(UUID?.none)
-                    ForEach(accounts) { Text($0.displayName).tag(Optional($0.id)) }
-                }
-                .padding(.vertical, 6)
-            }
         }
         .padding(.horizontal, 14)
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// Main account first, then the rest.
+    private var orderedAccounts: [Account] {
+        accounts.sorted { a, b in
+            let mainA = a.id == settings.mainAccountID, mainB = b.id == settings.mainAccountID
+            if mainA != mainB { return mainA }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
+
+    /// Optional: which account the money leaves (expense) or goes into (income).
+    private var accountPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(kind == .income ? "Add to" : "Pay from")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    accountChip(title: "None", symbol: nil, selected: accountID == nil) { accountID = nil }
+                    ForEach(orderedAccounts) { account in
+                        accountChip(title: account.name, symbol: account.kind.symbol, selected: accountID == account.id) {
+                            accountID = account.id
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            if let account = selectedAccount, !account.isLinked {
+                let after = account.balance + AccountBalance.delta(kind: kind, amount: amount, account: account)
+                Text("\(account.name) will be \(settings.format(after))\(account.kind.isLiability ? " owed" : "")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+            }
+        }
+    }
+
+    private func accountChip(title: String, symbol: String?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let symbol { Image(systemName: symbol).font(.caption) }
+                Text(title).lineLimit(1)
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.subtleFill), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var categoryGrid: some View {
@@ -245,6 +303,7 @@ struct QuickAddView: View {
         entry.userCategorized = category != nil
         entry.account = selectedAccount
         context.insert(entry)
+        AccountBalance.apply(entry)
         try? context.save()
         BudgetAlertEngine.evaluate(context: context, newEntries: [entry])
         saved.toggle()

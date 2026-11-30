@@ -21,6 +21,7 @@ final class AppSettings {
         static let billReminders = "settings.billReminders"
         static let currency = "settings.currency"
         static let appearance = "settings.appearance"
+        static let mainAccount = "settings.mainAccount"
     }
 
     private let defaults: UserDefaults
@@ -40,6 +41,8 @@ final class AppSettings {
     var billRemindersEnabled: Bool { didSet { defaults.set(billRemindersEnabled, forKey: Key.billReminders) } }
     var currencyCode: String { didSet { defaults.set(currencyCode, forKey: Key.currency) } }
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
+    /// The account Quick Add uses by default and Home shows first after the total.
+    var mainAccountID: UUID? { didSet { defaults.set(mainAccountID?.uuidString, forKey: Key.mainAccount) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -55,6 +58,7 @@ final class AppSettings {
         billRemindersEnabled = defaults.object(forKey: Key.billReminders) as? Bool ?? true
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
+        mainAccountID = defaults.string(forKey: Key.mainAccount).flatMap(UUID.init(uuidString:))
     }
 
     var needsOnboarding: Bool {

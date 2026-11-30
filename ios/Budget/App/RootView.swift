@@ -4,7 +4,7 @@ import UIKit
 
 enum AppTab: Hashable {
     /// `add` is the center + button: it opens Quick Add instead of switching tabs.
-    case home, activity, add, plan, you
+    case home, accounts, add, plan, you
 }
 
 /// The three parts of the Plan tab.
@@ -77,9 +77,9 @@ struct MainTabView: View {
             DashboardView(selectedTab: $tab, planSection: $planSection)
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            TransactionsView()
-                .tabItem { Label("Activity", systemImage: "list.bullet") }
-                .tag(AppTab.activity)
+            NavigationStack { AccountsView() }
+                .tabItem { Label("Accounts", systemImage: "building.columns") }
+                .tag(AppTab.accounts)
             Color.clear
                 .tabItem {
                     // Always coral, even when not selected, so the + stands out.

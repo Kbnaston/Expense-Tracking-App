@@ -1,8 +1,14 @@
 import SwiftData
 import SwiftUI
 
+/// Transactions grouped by day, with search and filters. Shows every transaction,
+/// or, given an `account`, that account's details and its transactions.
+/// Pushed inside a NavigationStack (it doesn't create its own).
 struct TransactionsView: View {
+    var account: Account? = nil
+
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @Environment(BankSyncService.self) private var bankSync
     @Environment(AppSettings.self) private var settings
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
@@ -12,6 +18,7 @@ struct TransactionsView: View {
     @State private var categoryFilter: UUID?
     @State private var editing: LedgerEntry?
     @State private var showAdd = false
+    @State private var editingAccount = false
 
     private struct DayGroup: Identifiable {
         let day: Date
@@ -19,9 +26,14 @@ struct TransactionsView: View {
         var id: Date { day }
     }
 
+    private var scoped: [LedgerEntry] {
+        guard let account else { return entries }
+        return entries.filter { $0.account?.id == account.id }
+    }
+
     private var filtered: [LedgerEntry] {
         let query = search.trimmingCharacters(in: .whitespaces)
-        return entries.filter { entry in
+        return scoped.filter { entry in
             if let kindFilter, entry.kind != kindFilter { return false }
             if let categoryFilter, entry.category?.id != categoryFilter { return false }
             guard !query.isEmpty else { return true }
@@ -42,53 +54,80 @@ struct TransactionsView: View {
     private var isFiltering: Bool { kindFilter != nil || categoryFilter != nil }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if groups.isEmpty {
-                    emptyState.listRowBackground(Color.clear)
-                }
-                ForEach(groups) { group in
-                    Section {
-                        ForEach(group.entries) { entry in
-                            Button { editing = entry } label: { TransactionRow(entry: entry) }
-                                .buttonStyle(.plain)
-                                .swipeActions(edge: .trailing) { swipeActions(for: entry) }
+        List {
+            if let account {
+                Section { AccountSummary(account: account, entries: scoped) }
+                    .listRowBackground(Theme.card)
+            }
+            if groups.isEmpty {
+                emptyState.listRowBackground(Color.clear)
+            }
+            ForEach(groups) { group in
+                Section {
+                    ForEach(group.entries) { entry in
+                        Button { editing = entry } label: { TransactionRow(entry: entry, showsAccount: account == nil) }
+                            .buttonStyle(.plain)
+                            .swipeActions(edge: .trailing) { swipeActions(for: entry) }
+                    }
+                } header: {
+                    HStack {
+                        Text(group.day.formatted(.dateTime.weekday(.wide).month().day()))
+                        Spacer()
+                        let net = group.entries.reduce(Decimal.zero) { total, e in
+                            guard !e.isExcluded else { return total }
+                            return e.kind == .income ? total + e.amount : e.kind == .expense ? total - e.amount : total
                         }
-                    } header: {
-                        HStack {
-                            Text(group.day.formatted(.dateTime.weekday(.wide).month().day()))
-                            Spacer()
-                            let net = group.entries.reduce(Decimal.zero) { total, e in
-                                guard !e.isExcluded else { return total }
-                                return e.kind == .income ? total + e.amount : e.kind == .expense ? total - e.amount : total
-                            }
-                            Text(settings.format(net)).monospacedDigit()
-                        }
+                        Text(settings.format(net)).monospacedDigit()
                     }
                 }
             }
-            .listStyle(.insetGrouped)
-            .themedListBackground()
-            .navigationTitle("Activity")
-            .searchable(text: $search, prompt: "Search merchants, notes, categories")
-            .refreshable { await bankSync.sync(context: context) }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { filterMenu }
+        }
+        .listStyle(.insetGrouped)
+        .themedListBackground()
+        .navigationTitle(account?.name ?? "All transactions")
+        .navigationBarTitleDisplayMode(account == nil ? .large : .inline)
+        .searchable(text: $search, prompt: "Search merchants, notes, categories")
+        .refreshable { await bankSync.sync(context: context) }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { filterMenu }
+            if account != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Edit") { editingAccount = true }
+                }
             }
-            .sheet(item: $editing) { TransactionEditorView(entry: $0) }
-            .sheet(isPresented: $showAdd) { QuickAddView() }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let account {
+                Button { showAdd = true } label: {
+                    Label("Add to \(account.name)", systemImage: "plus")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+            }
+        }
+        .sheet(item: $editing) { TransactionEditorView(entry: $0) }
+        .sheet(isPresented: $showAdd) { QuickAddView(account: account) }
+        .sheet(isPresented: $editingAccount) {
+            if let account {
+                AccountEditorView(account: account, onDelete: { dismiss() })
+            }
         }
     }
 
     @ViewBuilder
     private var emptyState: some View {
-        if entries.isEmpty {
+        if scoped.isEmpty {
             ContentUnavailableView {
                 Label("No transactions", systemImage: "list.bullet.rectangle")
             } description: {
-                Text("Add one manually or connect an account to import them automatically.")
-            } actions: {
-                Button("Add a transaction") { showAdd = true }.buttonStyle(.borderedProminent)
+                Text(account == nil
+                     ? "Add one with the + button, or connect a bank to import them automatically."
+                     : "Transactions for this account will appear here.")
             }
         } else {
             ContentUnavailableView.search(text: search)
@@ -112,7 +151,7 @@ struct TransactionsView: View {
                 }
             }
         } label: {
-            Image(systemName: isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            Image(systemName: isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
         }
         .accessibilityLabel("Filter")
     }
@@ -129,6 +168,7 @@ struct TransactionsView: View {
             .tint(.indigo)
         } else {
             Button(role: .destructive) {
+                AccountBalance.apply(entry, reversing: true)
                 context.delete(entry)
                 try? context.save()
             } label: {
@@ -138,8 +178,70 @@ struct TransactionsView: View {
     }
 }
 
+/// Balance and this month's money in and out for one account.
+private struct AccountSummary: View {
+    let account: Account
+    let entries: [LedgerEntry]
+    @Environment(AppSettings.self) private var settings
+
+    private var thisMonth: [LedgerEntry] {
+        let interval = MonthRange.interval(containing: .now)
+        return entries.filter { $0.date >= interval.start && $0.date < interval.end && !$0.isExcluded }
+    }
+    private var moneyIn: Decimal { thisMonth.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount } }
+    private var moneyOut: Decimal { thisMonth.filter { $0.kind == .expense }.reduce(0) { $0 + $1.amount } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                CategoryIcon(symbol: account.kind.symbol, colorHex: account.kind.isLiability ? "#FF453A" : "#118896", size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(account.displayName).font(.headline)
+                        if settings.mainAccountID == account.id { MainBadge() }
+                    }
+                    Text([account.institution, account.kind.label].compactMap { $0 }.joined(separator: " · "))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(account.kind.isLiability ? "Amount owed" : "Balance").font(.subheadline).foregroundStyle(.secondary)
+                MoneyText(amount: account.balance)
+                    .font(.system(size: 40, weight: .semibold, design: .rounded))
+                if let available = account.availableBalance, available != account.balance {
+                    Text("\(settings.format(available)) available").font(.footnote).foregroundStyle(.secondary)
+                }
+                if account.isLinked, let synced = account.lastSynced {
+                    Text("Updated \(synced.formatted(.relative(presentation: .named)))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 12) {
+                flow("In this month", moneyIn, color: Theme.positive)
+                flow("Out this month", moneyOut, color: .primary)
+            }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func flow(_ title: String, _ amount: Decimal, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            MoneyText(amount: amount).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Theme.subtleFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
 struct TransactionRow: View {
     let entry: LedgerEntry
+    /// Hide the account name when the list is already for one account.
+    var showsAccount = true
 
     var body: some View {
         HStack(spacing: 12) {
@@ -172,7 +274,7 @@ struct TransactionRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 MoneyText(amount: entry.amount, kind: entry.kind)
                     .font(.body.weight(.medium))
-                if let account = entry.account {
+                if showsAccount, let account = entry.account {
                     Text(account.name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
             }

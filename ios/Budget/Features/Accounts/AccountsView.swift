@@ -14,6 +14,8 @@ struct AccountsView: View {
     @State private var errorMessage: String?
 
     private var manual: [Account] { accounts.filter { !$0.isLinked } }
+    /// Money you have right now: bank, savings, e-wallet and cash accounts.
+    private var cash: Decimal { accounts.filter(\.kind.isSpendable).reduce(0) { $0 + $1.balance } }
     private var assets: Decimal { accounts.filter { !$0.kind.isLiability }.reduce(0) { $0 + $1.balance } }
     private var debts: Decimal { accounts.filter { $0.kind.isLiability }.reduce(0) { $0 + $1.balance } }
 
@@ -26,9 +28,21 @@ struct AccountsView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Assets") { MoneyText(amount: assets) }
-                LabeledContent("Debts") { MoneyText(amount: debts) }
-                LabeledContent("Net worth") { MoneyText(amount: assets - debts).fontWeight(.bold) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Total balance").font(.subheadline).foregroundStyle(.secondary)
+                    MoneyText(amount: cash).font(.system(size: 40, weight: .semibold, design: .rounded))
+                    HStack(spacing: 16) {
+                        Text("Owed \(settings.format(debts))")
+                        Text("Net worth \(settings.format(assets - debts))")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
+                .accessibilityElement(children: .combine)
+                NavigationLink { TransactionsView() } label: {
+                    Label("All transactions", systemImage: "list.bullet")
+                }
             }
 
             connectSection
@@ -36,7 +50,7 @@ struct AccountsView: View {
             ForEach(bankSync.items) { item in
                 Section {
                     ForEach(accounts.filter { $0.plaidItemId == item.itemId }) { account in
-                        Button { editing = account } label: { AccountRow(account: account) }.buttonStyle(.plain)
+                        accountLink(account)
                     }
                     if item.needsReconnect {
                         Button {
@@ -55,7 +69,7 @@ struct AccountsView: View {
             if !orphaned.isEmpty {
                 Section {
                     ForEach(orphaned) { account in
-                        Button { editing = account } label: { AccountRow(account: account) }.buttonStyle(.plain)
+                        accountLink(account)
                     }
                 } header: {
                     Text("Not updating")
@@ -66,24 +80,32 @@ struct AccountsView: View {
 
             Section {
                 ForEach(manual) { account in
-                    Button { editing = account } label: { AccountRow(account: account) }.buttonStyle(.plain)
+                    accountLink(account)
                 }
-                Button { showAddManual = true } label: { Label("Add cash, wallet or other account", systemImage: "plus") }
+                Button { showAddManual = true } label: { Label("Add an account", systemImage: "plus") }
             } header: {
                 Text("Manual accounts")
             } footer: {
                 Text("Track cash, e-wallets or anything you can't connect. You update these balances yourself.")
             }
         }
+        .listStyle(.insetGrouped)
+        .themedListBackground()
         .navigationTitle("Accounts")
         .refreshable { await bankSync.sync(context: context) }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAddManual = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add an account")
+            }
             if auth.isSignedIn {
-                Button { Task { await bankSync.sync(context: context) } } label: {
-                    if bankSync.isSyncing { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { Task { await bankSync.sync(context: context) } } label: {
+                        if bankSync.isSyncing { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                    }
+                    .disabled(bankSync.isSyncing)
+                    .accessibilityLabel("Sync now")
                 }
-                .disabled(bankSync.isSyncing)
-                .accessibilityLabel("Sync now")
             }
         }
         .task { await bankSync.refreshItems() }
@@ -139,6 +161,16 @@ struct AccountsView: View {
         }
     }
 
+    private func accountLink(_ account: Account) -> some View {
+        NavigationLink { TransactionsView(account: account) } label: { AccountRow(account: account) }
+            .contextMenu {
+                Button("Edit", systemImage: "pencil") { editing = account }
+                if settings.mainAccountID != account.id {
+                    Button("Set as main account", systemImage: "star") { settings.mainAccountID = account.id }
+                }
+            }
+    }
+
     private func link(reconnecting itemId: String?) {
         Task {
             do {
@@ -154,12 +186,16 @@ struct AccountsView: View {
 
 struct AccountRow: View {
     let account: Account
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         HStack(spacing: 12) {
             CategoryIcon(symbol: account.kind.symbol, colorHex: account.kind.isLiability ? "#FF453A" : "#118896")
             VStack(alignment: .leading, spacing: 2) {
-                Text(account.displayName).font(.body.weight(.medium)).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(account.displayName).font(.body.weight(.medium)).lineLimit(1)
+                    if settings.mainAccountID == account.id { MainBadge() }
+                }
                 Text([account.institution, account.kind.label].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -176,8 +212,23 @@ struct AccountRow: View {
     }
 }
 
+/// Small "Main" tag shown next to the main account.
+struct MainBadge: View {
+    var body: some View {
+        Text("Main")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Theme.accentSoft, in: Capsule())
+            .accessibilityLabel("Main account")
+    }
+}
+
 struct AccountEditorView: View {
     let account: Account?
+    /// Called after the account is deleted, e.g. to leave its detail page.
+    var onDelete: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
@@ -185,6 +236,7 @@ struct AccountEditorView: View {
     @State private var kind: AccountKind = .cash
     @State private var institution = ""
     @State private var balance: Decimal = 0
+    @State private var isMain = false
     @State private var confirmDelete = false
 
     private var isLinked: Bool { account?.isLinked ?? false }
@@ -214,6 +266,11 @@ struct AccountEditorView: View {
                         Text("Balance from your bank, updated \(synced.formatted(.relative(presentation: .named))).")
                     }
                 }
+                Section {
+                    Toggle("Main account", isOn: $isMain)
+                } footer: {
+                    Text("Your main account is picked automatically when you add an expense, and appears first on Home.")
+                }
                 if account != nil && !isLinked {
                     Section {
                         Button("Delete Account", role: .destructive) { confirmDelete = true }
@@ -222,7 +279,8 @@ struct AccountEditorView: View {
                     }
                 }
             }
-            .navigationTitle(account == nil ? "New Account" : "Account")
+            .themedListBackground()
+            .navigationTitle(account == nil ? "New account" : "Edit account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -236,12 +294,17 @@ struct AccountEditorView: View {
                 kind = account.kind
                 institution = account.institution ?? ""
                 balance = account.balance
+                isMain = settings.mainAccountID == account.id
             }
             .confirmationDialog("Delete this account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
-                    if let account { context.delete(account) }
+                    if let account {
+                        if settings.mainAccountID == account.id { settings.mainAccountID = nil }
+                        context.delete(account)
+                    }
                     try? context.save()
                     dismiss()
+                    onDelete?()
                 }
             }
         }
@@ -260,6 +323,11 @@ struct AccountEditorView: View {
             target.kind = kind
             target.institution = institution.trimmingCharacters(in: .whitespaces).isEmpty ? nil : institution
             target.balance = balance
+        }
+        if isMain {
+            settings.mainAccountID = target.id
+        } else if settings.mainAccountID == target.id {
+            settings.mainAccountID = nil
         }
         try? context.save()
         dismiss()

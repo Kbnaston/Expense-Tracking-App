@@ -132,15 +132,9 @@ struct SettingsView: View {
                         Label("Two-factor authentication", systemImage: "lock.shield.fill")
                     }
                 }
-                NavigationLink { AccountsView() } label: {
-                    Label("Connected accounts", systemImage: "building.columns.fill")
-                }
                 Button("Sign Out") { confirmSignOut = true }
                 Button("Delete Account", role: .destructive) { showDeleteAccount = true }
             } else {
-                NavigationLink { AccountsView() } label: {
-                    Label("Accounts", systemImage: "building.columns.fill")
-                }
                 if auth.isBackendConfigured {
                     Button { showSignIn = true } label: {
                         Label("Sign in or create an account", systemImage: "person.crop.circle.badge.plus")

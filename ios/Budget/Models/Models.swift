@@ -6,6 +6,9 @@ import SwiftData
 enum AccountKind: String, Codable, CaseIterable, Identifiable {
     case checking, savings, credit, wallet, cash, investment, loan, other
 
+    /// Money you can spend now: bank, savings, e-wallet and cash. Not cards, loans or investments.
+    var isSpendable: Bool { [.checking, .savings, .wallet, .cash].contains(self) }
+
     var id: String { rawValue }
 
     var label: String {

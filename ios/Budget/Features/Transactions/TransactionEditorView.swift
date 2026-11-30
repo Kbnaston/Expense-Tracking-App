@@ -100,7 +100,10 @@ struct TransactionEditorView: View {
             }
             .confirmationDialog("Delete this transaction?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
-                    if let entry { context.delete(entry) }
+                    if let entry {
+                        AccountBalance.apply(entry, reversing: true)
+                        context.delete(entry)
+                    }
                     try? context.save()
                     dismiss()
                 }
@@ -124,6 +127,8 @@ struct TransactionEditorView: View {
         let target: LedgerEntry
         if let entry {
             target = entry
+            // Undo the old effect on its account; the new one is applied below.
+            AccountBalance.apply(entry, reversing: true)
         } else {
             target = LedgerEntry(amount: amount, kind: kind, date: date, merchant: trimmedMerchant, currencyCode: settings.currencyCode)
             context.insert(target)
@@ -141,6 +146,7 @@ struct TransactionEditorView: View {
         target.category = category
         target.note = String(note.prefix(500))
         target.isExcluded = isExcluded
+        AccountBalance.apply(target)
         try? context.save()
         BudgetAlertEngine.evaluate(context: context, newEntries: entry == nil ? [target] : [])
         dismiss()
