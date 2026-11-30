@@ -22,7 +22,7 @@ struct GoalsView: View {
                         Text("Create a goal like an emergency fund or a trip and track your progress.")
                     } actions: {
                         VStack(spacing: 10) {
-                            Button("Make a Savings Plan") { showPlanner = true }.buttonStyle(.borderedProminent)
+                            Button("Help Me Save") { showPlanner = true }.buttonStyle(.borderedProminent)
                             Button("Just Create a Goal") { showAdd = true }
                         }
                     }
@@ -49,15 +49,16 @@ struct GoalsView: View {
         .background(Theme.background)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Savings plan", systemImage: "wand.and.stars") { showPlanner = true }
-                    Button("Goal", systemImage: "target") { showAdd = true }
-                } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add goal or savings plan")
+                Button { showPlanner = true } label: { Image(systemName: "wand.and.stars") }
+                    .accessibilityLabel("Help me save")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add goal")
             }
         }
         .sheet(isPresented: $showAdd) { GoalEditorView(goal: nil) }
-        .sheet(isPresented: $showPlanner) { SavingsPlanView() }
+        .sheet(isPresented: $showPlanner) { SavingsCoachView() }
     }
 }
 
@@ -125,6 +126,56 @@ struct GoalDetailView: View {
         }
     }
 
+    /// The goal's step-by-step plan: whether the user is on track, and the steps to tick off.
+    @ViewBuilder
+    private func planSection(_ plan: StoredSavingsPlan) -> some View {
+        Section {
+            let expected = SavingsCoach.expected(startSaved: plan.startSaved, monthly: plan.monthly,
+                                                 target: goal.target, start: plan.start)
+            let behind = expected - goal.saved
+            if behind > 0 {
+                Label("\(settings.format(behind)) behind. Add it to catch up.", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(Theme.warning)
+            } else {
+                Label("On track. Keep moving \(settings.format(plan.perPayday)) each payday.", systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(Theme.positive)
+            }
+            ForEach(plan.steps) { item in
+                Button { toggle(item.id) } label: {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(item.done ? Theme.positive : Color.secondary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title)
+                                .font(.body.weight(.medium))
+                                .strikethrough(item.done)
+                                .foregroundStyle(item.done ? Color.secondary : Color.primary)
+                            if !item.done {
+                                Text(item.detail).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item.done ? .isSelected : [])
+            }
+        } header: {
+            Text("Your plan")
+        } footer: {
+            Text("\(plan.doneCount) of \(plan.steps.count) steps done. Tap a step when you've done it.")
+        }
+    }
+
+    private func toggle(_ id: String) {
+        guard var plan = goal.plan, let index = plan.steps.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation { plan.steps[index].done.toggle() }
+        goal.plan = plan
+        try? context.save()
+    }
+
     var body: some View {
         List {
             Section {
@@ -150,6 +201,10 @@ struct GoalDetailView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
+            }
+
+            if let plan = goal.plan, !goal.isComplete {
+                planSection(plan)
             }
 
             Section("Details") {
