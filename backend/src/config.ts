@@ -15,6 +15,11 @@ const schema = z.object({
   PLAID_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
   PLAID_WEBHOOK_URL: z.string().url().optional().or(z.literal("").transform(() => undefined)),
   PLAID_REDIRECT_URI: z.string().url().optional().or(z.literal("").transform(() => undefined)),
+  // Comma-separated OAuth client IDs whose Google ID tokens are accepted (your iOS client ID).
+  GOOGLE_CLIENT_IDS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((id) => id.trim()).filter(Boolean)),
   APP_NAME: z.string().max(30).default("Budget"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });

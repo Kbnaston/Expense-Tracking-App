@@ -4,6 +4,7 @@ import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { createContext } from "../src/context.js";
 import { openDatabase } from "../src/db.js";
+import { HttpError } from "../src/errors.js";
 import type { PlaidGateway } from "../src/plaid/gateway.js";
 
 export function plaidError(code: string) {
@@ -60,8 +61,18 @@ export function makeTestApp() {
     removeItem: vi.fn(async () => {}),
     getWebhookVerificationKey: vi.fn(),
   } as unknown as PlaidGateway & Record<keyof PlaidGateway, ReturnType<typeof vi.fn>>;
-  const ctx = createContext(config, db, plaid);
-  return { app: createApp(ctx), ctx, db, plaid };
+  // Fake Google: a token "google|<sub>|<email>|<verified>" stands in for a signed ID token.
+  const google = {
+    verify: vi.fn(async (idToken: string) => {
+      const [prefix, sub, email, verified] = idToken.split("|");
+      if (prefix !== "google" || !sub || !email) {
+        throw new HttpError(401, "invalid_google_token", "Google sign-in failed. Please try again.");
+      }
+      return { sub, email, emailVerified: verified !== "unverified" };
+    }),
+  };
+  const ctx = createContext(config, db, plaid, google);
+  return { app: createApp(ctx), ctx, db, plaid, google };
 }
 
 export const webhookKeys = () => generateKeyPairSync("ec", { namedCurve: "P-256" });

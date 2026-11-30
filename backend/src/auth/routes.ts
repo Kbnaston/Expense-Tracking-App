@@ -6,6 +6,7 @@ import type { AppContext } from "../context.js";
 import { audit } from "../db.js";
 import { HttpError } from "../errors.js";
 import { requireAuth, userIdOf } from "./middleware.js";
+import { confirmIdentity, reauthFields } from "./reauth.js";
 import {
   createMfaToken,
   issueTokens,
@@ -34,7 +35,9 @@ const COMMON_PASSWORDS = new Set([
 interface UserRow {
   id: string;
   email: string;
+  /** Empty for accounts created with Sign in with Google. */
   password_hash: string;
+  google_sub: string | null;
   totp_secret_enc: string | null;
   pending_totp_secret_enc: string | null;
   totp_enabled: number;
@@ -104,6 +107,9 @@ export function authRouter(ctx: AppContext): Router {
       throw new HttpError(401, "invalid_credentials", "Incorrect email or password.");
     }
     assertNotLocked(user);
+    if (!user.password_hash) {
+      throw new HttpError(401, "use_google", "This account uses Sign in with Google. Tap Continue with Google.");
+    }
     if (!(await argon2.verify(user.password_hash, body.password))) {
       recordFailure(user, req.ip);
       throw new HttpError(401, "invalid_credentials", "Incorrect email or password.");
@@ -116,6 +122,49 @@ export function authRouter(ctx: AppContext): Router {
     }
     audit(ctx.db, user.id, "login", req.ip);
     res.json({ mfaRequired: false, tokens: await issueTokens(ctx, user.id) });
+  });
+
+  /**
+   * Sign in with Google. The app sends the ID token Google gave it; we verify it
+   * and then sign in the linked account, link an existing account with the same
+   * verified email, or create a new account. Two-factor still applies.
+   */
+  r.post("/google", async (req, res) => {
+    const body = z.object({ idToken: z.string().min(20).max(4096) }).parse(req.body);
+    const identity = await ctx.google.verify(body.idToken);
+    const bySub = () => ctx.db.prepare("SELECT * FROM users WHERE google_sub = ?").get(identity.sub) as UserRow | undefined;
+
+    let user = bySub();
+    let created = false;
+    if (!user) {
+      if (!identity.emailVerified) {
+        throw new HttpError(403, "email_not_verified", "Verify your Google account's email address, then try again.");
+      }
+      const existing = ctx.db.prepare("SELECT * FROM users WHERE email = ?").get(identity.email) as UserRow | undefined;
+      if (existing?.google_sub) {
+        throw new HttpError(409, "google_conflict", "This email is already linked to a different Google account.");
+      }
+      if (existing) {
+        ctx.db.prepare("UPDATE users SET google_sub = ? WHERE id = ?").run(identity.sub, existing.id);
+        audit(ctx.db, existing.id, "google_linked", req.ip);
+      } else {
+        const id = randomUUID();
+        ctx.db
+          .prepare("INSERT INTO users (id, email, password_hash, google_sub, created_at) VALUES (?, ?, '', ?, ?)")
+          .run(id, identity.email, identity.sub, Date.now());
+        audit(ctx.db, id, "register_google", req.ip);
+        created = true;
+      }
+      user = bySub()!;
+    }
+
+    assertNotLocked(user);
+    if (user.totp_enabled) {
+      res.json({ mfaRequired: true, mfaToken: await createMfaToken(ctx, user.id) });
+      return;
+    }
+    audit(ctx.db, user.id, "login_google", req.ip);
+    res.status(created ? 201 : 200).json({ mfaRequired: false, tokens: await issueTokens(ctx, user.id) });
   });
 
   r.post("/mfa/verify", async (req, res) => {
@@ -177,10 +226,10 @@ export function authRouter(ctx: AppContext): Router {
   });
 
   r.post("/mfa/disable", auth, async (req, res) => {
-    const body = z.object({ password: z.string().max(128), code }).parse(req.body);
+    const body = z.object({ ...reauthFields, code }).parse(req.body);
     const user = getUser(userIdOf(req))!;
     if (!user.totp_enabled) throw new HttpError(400, "mfa_not_enabled", "Two-factor is not on.");
-    if (!(await argon2.verify(user.password_hash, body.password)) || !verifySecondFactor(user, body.code)) {
+    if (!(await confirmIdentity(ctx, user, body)) || !verifySecondFactor(user, body.code)) {
       recordFailure(user, req.ip);
       throw new HttpError(401, "invalid_credentials", "Password or code is incorrect.");
     }

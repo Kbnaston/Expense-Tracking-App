@@ -122,27 +122,33 @@ struct TwoFactorView: View {
                     .font(.callout)
             }
             Section {
-                SecureField("Password", text: $password).textContentType(.password)
+                if usesPassword {
+                    SecureField("Password", text: $password).textContentType(.password)
+                }
                 TextField("Authenticator or recovery code", text: $code)
                     .textContentType(.oneTimeCode)
                     .textInputAutocapitalization(.never)
-                Button("Turn Off Two-Factor", role: .destructive) {
+                Button(usesPassword ? "Turn Off Two-Factor" : "Confirm with Google & Turn Off", role: .destructive) {
                     run {
-                        try await auth.disableTwoFactor(password: password, code: code)
+                        try await auth.disableTwoFactor(proof: usesPassword ? .password(password) : .google, code: code)
                         password = ""
                         code = ""
                     }
                 }
-                .disabled(password.isEmpty || code.count < 6 || isWorking)
+                .disabled((usesPassword && password.isEmpty) || code.count < 6 || isWorking)
             } header: {
                 Text("Turn off")
             } footer: {
-                Text("Not recommended. Your account will be protected by your password only.")
+                Text(usesPassword
+                     ? "Not recommended. Your account will be protected by your password only."
+                     : "Not recommended. Your account will be protected by your Google account only.")
             }
         }
     }
 
     // MARK: Helpers
+
+    private var usesPassword: Bool { auth.profile?.usesPassword ?? true }
 
     private func run(_ action: @escaping @MainActor () async throws -> Void) {
         errorMessage = nil
@@ -187,6 +193,7 @@ private extension String {
 struct DeleteAccountView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthService.self) private var auth
+    private var usesPassword: Bool { auth.profile?.usesPassword ?? true }
     @State private var password = ""
     @State private var isWorking = false
     @State private var errorMessage: String?
@@ -200,8 +207,15 @@ struct DeleteAccountView: View {
                         .foregroundStyle(.secondary)
                 }
                 .font(.callout)
-                Section("Confirm with your password") {
-                    SecureField("Password", text: $password).textContentType(.password)
+                if usesPassword {
+                    Section("Confirm with your password") {
+                        SecureField("Password", text: $password).textContentType(.password)
+                    }
+                } else {
+                    Section {
+                        Text("You'll be asked to sign in with Google to confirm it's you.")
+                            .font(.callout)
+                    }
                 }
                 if let errorMessage { Section { ErrorBanner(message: errorMessage) } }
                 Section {
@@ -211,7 +225,7 @@ struct DeleteAccountView: View {
                         Task {
                             defer { isWorking = false }
                             do {
-                                try await auth.deleteAccount(password: password)
+                                try await auth.deleteAccount(proof: usesPassword ? .password(password) : .google)
                                 dismiss()
                             } catch {
                                 errorMessage = error.localizedDescription
@@ -220,7 +234,7 @@ struct DeleteAccountView: View {
                     } label: {
                         HStack { Spacer(); if isWorking { ProgressView() } else { Text("Delete My Account").bold() }; Spacer() }
                     }
-                    .disabled(password.isEmpty || isWorking)
+                    .disabled((usesPassword && password.isEmpty) || isWorking)
                 }
             }
             .navigationTitle("Delete Account")

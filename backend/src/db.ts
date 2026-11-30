@@ -69,6 +69,13 @@ function migrate(db: DB) {
       created_at INTEGER NOT NULL
     );
   `);
+
+  // v2: Sign in with Google. Google-only accounts have an empty password_hash.
+  const userColumns = db.prepare("PRAGMA table_info(users)").all() as { name: string }[];
+  if (!userColumns.some((c) => c.name === "google_sub")) {
+    db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT");
+  }
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)");
 }
 
 export function audit(db: DB, userId: string | null, event: string, ip?: string) {

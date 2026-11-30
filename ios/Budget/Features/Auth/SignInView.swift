@@ -39,6 +39,21 @@ struct SignInView: View {
                         .listRowBackground(Color.clear)
                     }
                     Section {
+                        Button(action: signInWithGoogle) {
+                            HStack(spacing: 10) {
+                                Spacer()
+                                Image(systemName: "g.circle.fill")
+                                    .font(.title3)
+                                    .accessibilityHidden(true)
+                                Text("Continue with Google").bold()
+                                Spacer()
+                            }
+                        }
+                        .disabled(isWorking)
+                    } footer: {
+                        Text("Or use your email and password below.")
+                    }
+                    Section {
                         TextField("Email", text: $email)
                             .textContentType(.username)
                             .keyboardType(.emailAddress)
@@ -132,6 +147,27 @@ struct SignInView: View {
             } catch {
                 errorMessage = error.localizedDescription
                 code = ""
+            }
+        }
+    }
+
+    private func signInWithGoogle() {
+        errorMessage = nil
+        isWorking = true
+        Task {
+            defer { isWorking = false }
+            do {
+                switch try await auth.signInWithGoogle() {
+                case .signedIn:
+                    finish()
+                case .needsSecondFactor(let token):
+                    mfaToken = token
+                    focus = .code
+                }
+            } catch GoogleSignInFlowError.cancelled {
+                // The user closed Google's screen; nothing to report.
+            } catch {
+                errorMessage = error.localizedDescription
             }
         }
     }

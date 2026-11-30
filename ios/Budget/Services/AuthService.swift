@@ -5,7 +5,18 @@ struct UserProfile: Codable, Equatable {
     let id: String
     let email: String
     let mfaEnabled: Bool
+    /// False for accounts created with Sign in with Google (they have no password).
+    let hasPassword: Bool?
+    let googleLinked: Bool?
     let createdAt: String
+
+    var usesPassword: Bool { hasPassword ?? true }
+}
+
+/// How the user proves it's them before a sensitive action.
+enum IdentityProof {
+    case password(String)
+    case google
 }
 
 struct TwoFactorSetup: Decodable {
@@ -56,6 +67,28 @@ final class AuthService {
         if response.mfaRequired, let token = response.mfaToken { return .needsSecondFactor(mfaToken: token) }
         try await complete(response)
         return .signedIn
+    }
+
+    /// Sign in with Google: creates the account on first use, or links an existing
+    /// account with the same email. Two-factor still applies if it's turned on.
+    func signInWithGoogle() async throws -> LoginOutcome {
+        guard isBackendConfigured else { throw APIError.notConfigured }
+        let idToken = try await GoogleSignInFlow.idToken()
+        let response: AuthResponse = try await api.request(
+            "POST", "auth/google", body: ["idToken": idToken], auth: false)
+        if response.mfaRequired, let token = response.mfaToken { return .needsSecondFactor(mfaToken: token) }
+        try await complete(response)
+        return .signedIn
+    }
+
+    /// Builds the request body proving identity: a password, or a fresh Google sign-in.
+    private func proofBody(_ proof: IdentityProof, extra: [String: String] = [:]) async throws -> [String: String] {
+        var body = extra
+        switch proof {
+        case .password(let password): body["password"] = password
+        case .google: body["googleIdToken"] = try await GoogleSignInFlow.idToken()
+        }
+        return body
     }
 
     func verifySecondFactor(mfaToken: String, code: String) async throws {
@@ -109,8 +142,8 @@ final class AuthService {
         return response.recoveryCodes
     }
 
-    func disableTwoFactor(password: String, code: String) async throws {
-        try await api.send("POST", "auth/mfa/disable", body: ["password": password, "code": code])
+    func disableTwoFactor(proof: IdentityProof, code: String) async throws {
+        try await api.send("POST", "auth/mfa/disable", body: try await proofBody(proof, extra: ["code": code]))
         await refreshProfile()
     }
 
@@ -121,8 +154,8 @@ final class AuthService {
     }
 
     /// Permanently deletes the cloud account and revokes every bank connection.
-    func deleteAccount(password: String) async throws {
-        try await api.send("DELETE", "me", body: ["password": password])
+    func deleteAccount(proof: IdentityProof) async throws {
+        try await api.send("DELETE", "me", body: try await proofBody(proof))
         clearLocalSession()
     }
 }

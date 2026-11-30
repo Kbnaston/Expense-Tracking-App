@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		B00000000000000000000A01 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000C01 /* LinkKit */; };
 		B00000000000000000000A02 /* Legal in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000F03 /* Legal */; };
+		B00000000000000000000A03 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000C02 /* GoogleSignIn */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,6 +65,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B00000000000000000000A01 /* LinkKit in Frameworks */,
+				B00000000000000000000A03 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,6 +129,7 @@
 			name = Budget;
 			packageProductDependencies = (
 				B00000000000000000000C01 /* LinkKit */,
+				B00000000000000000000C02 /* GoogleSignIn */,
 			);
 			productName = Budget;
 			productReference = B00000000000000000000F01 /* Budget.app */;
@@ -183,6 +186,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				B00000000000000000000501 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */,
+				B00000000000000000000502 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B00000000000000000000102 /* Products */;
@@ -298,6 +302,8 @@
 				DEVELOPMENT_TEAM = V8ZUD3GSN9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_CLIENT_ID = "";
+				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.not-configured";
 				INFOPLIST_FILE = Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Budget;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -331,6 +337,8 @@
 				DEVELOPMENT_TEAM = V8ZUD3GSN9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_CLIENT_ID = "";
+				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.not-configured";
 				INFOPLIST_FILE = Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Budget;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -424,6 +432,14 @@
 				minimumVersion = 6.0.0;
 			};
 		};
+		B00000000000000000000502 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 10.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -431,6 +447,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B00000000000000000000501 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */;
 			productName = LinkKit;
+		};
+		B00000000000000000000C02 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B00000000000000000000502 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

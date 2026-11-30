@@ -101,6 +101,16 @@ npm run dev
 
 > **On a real iPhone** the phone can't reach `localhost`. Expose the server over HTTPS (for example with ngrok or Cloudflare Tunnel) and set the `API_BASE_URL` build setting for Debug on the Budget target in Xcode.
 
+### 4. Turn on Sign in with Google (optional)
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create a project, set up the **OAuth consent screen**, then **Create credentials → OAuth client ID → iOS** with your app's bundle ID (`com.kynastonbustan.budget`).
+2. In Xcode, on the **Budget** target → **Build Settings**, set:
+   - `GOOGLE_CLIENT_ID` to the client ID (`1234-abc.apps.googleusercontent.com`)
+   - `GOOGLE_REVERSED_CLIENT_ID` to the iOS URL scheme Google shows (`com.googleusercontent.apps.1234-abc`)
+3. In `backend/.env`, set `GOOGLE_CLIENT_IDS` to the same client ID and restart the server.
+
+The app sends Google's ID token to `POST /auth/google`, and the server checks its signature against Google's keys. The server then signs in the linked account, links an existing account with the same verified email, or creates a new one. Two-factor still applies. Accounts created with Google have no password, so deleting the account or turning off 2FA asks the user to confirm with Google instead.
+
 ---
 
 ## Tech stack
@@ -112,6 +122,7 @@ npm run dev
 | Endpoint | Purpose |
 |---|---|
 | `POST /auth/register`, `/auth/login`, `/auth/mfa/verify` | Sign up / sign in (with 2FA step) |
+| `POST /auth/google` | Sign in with Google (verifies Google ID token) |
 | `POST /auth/refresh`, `/auth/logout`, `/auth/logout-all` | Rotating refresh tokens |
 | `POST /auth/mfa/setup`, `/auth/mfa/enable`, `/auth/mfa/disable` | 2FA enrolment and recovery codes |
 | `POST /plaid/link-token`, `/plaid/exchange` | Link or reconnect a bank |

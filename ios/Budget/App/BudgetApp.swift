@@ -18,6 +18,7 @@ struct BudgetApp: App {
                 .environment(lock)
                 .environment(auth)
                 .environment(bankSync)
+                .onOpenURL { url in GoogleSignInFlow.handle(url) }
         }
         .modelContainer(Persistence.container)
     }

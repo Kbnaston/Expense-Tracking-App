@@ -68,17 +68,23 @@ enum DataService {
 
     /// Deletes every record on this device and re-creates the default categories.
     static func eraseAll(_ context: ModelContext) throws {
-        try context.delete(model: GoalContribution.self)
-        try context.delete(model: SavingsGoal.self)
-        try context.delete(model: LedgerEntry.self)
-        try context.delete(model: Bill.self)
-        try context.delete(model: Account.self)
-        try context.delete(model: BudgetCategory.self)
+        // Delete record by record: SwiftData's batch delete fails on required
+        // relationships (e.g. a goal's contributions).
+        try deleteAll(GoalContribution.self, in: context)
+        try deleteAll(SavingsGoal.self, in: context)
+        try deleteAll(LedgerEntry.self, in: context)
+        try deleteAll(Bill.self, in: context)
+        try deleteAll(Account.self, in: context)
+        try deleteAll(BudgetCategory.self, in: context)
         try context.save()
         NotificationManager.shared.cancelAll()
         BankSyncService.shared.resetLocalState()
         clearExports()
         DefaultData.seedIfNeeded(context)
+    }
+
+    private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) throws {
+        for item in try context.fetch(FetchDescriptor<T>()) { context.delete(item) }
     }
 }
 
