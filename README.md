@@ -1,0 +1,142 @@
+# Budget: iOS Expense Tracker
+
+A native **SwiftUI** budgeting and expense-tracking app for iPhone, with an optional Node.js backend for secure, read-only bank syncing through [Plaid](https://plaid.com).
+
+![Platform](https://img.shields.io/badge/platform-iOS%2017%2B-blue)
+![Swift](https://img.shields.io/badge/SwiftUI-SwiftData-orange)
+![Backend](https://img.shields.io/badge/backend-Node%2022%20%2B%20TypeScript-green)
+
+The app is **local-first**. Your budgets, transactions, bills and goals are stored on your iPhone with SwiftData. An online account is only needed for bank sync, and the server never stores your transactions; it passes them straight through to the device.
+
+---
+
+## Features
+
+| Area | What's included |
+|---|---|
+| **Account syncing** | Connect banks, credit cards and e-wallets with Plaid Link. Incremental transaction sync, automatic categorization, pending → posted updates, balances, pull-to-refresh, background refresh, and a "Reconnect" flow when a bank needs you to log in again. Manual accounts for cash and anything you can't connect. |
+| **Budgets & categories** | 13 built-in categories (editable icons and colors), monthly limits, progress bars that turn orange/red, an "on pace" indicator, a spending donut chart, a 6-month trend chart and a month switcher. |
+| **Alerts & bill reminders** | Notifications when a category nears or goes over its limit, rapid-purchase alerts, bill and subscription reminders 0–7 days ahead, and "mark paid" that rolls the due date forward. |
+| **Savings goals** | Goals with a target and deadline, "save $X/month" guidance, progress rings, deposits/withdrawals and a history chart. |
+| **Security & privacy** | Face ID / Touch ID App Lock, privacy screen in the app switcher, "Hide amounts" mode, optional 2FA, Keychain-stored sessions, CSV/JSON export, erase-all and in-app account deletion. |
+| **Legal** | In-app Privacy Policy, Terms of Service, Financial Disclaimer, open-source licenses and a privacy manifest. |
+
+---
+
+## Project structure
+
+```
+├── ios/                     SwiftUI app
+│   ├── Budget.xcodeproj     Open this in Xcode
+│   ├── Budget/              App source, assets, legal docs
+│   │   ├── App/             App entry point and root view
+│   │   ├── Features/        One folder per screen (Home, Budgets, Bills, Goals…)
+│   │   ├── Models/          SwiftData models
+│   │   ├── Logic/           Pure, unit-tested budgeting logic
+│   │   ├── Services/        API client, bank sync, notifications, security
+│   │   └── Resources/       Assets, legal markdown, privacy manifest
+│   ├── BudgetTests/         Unit tests
+│   ├── Support/             Info.plist and entitlements
+│   └── project.yml          Optional XcodeGen spec (not required)
+├── backend/                 Node 22 + TypeScript API (auth, 2FA, Plaid)
+│   ├── src/
+│   └── test/                Automated tests (vitest)
+├── SECURITY.md              Security design and how to report issues
+└── LICENSE
+```
+
+---
+
+## Getting started
+
+### Requirements
+- A Mac with **Xcode 16 or newer**
+- An Apple ID (a free one works for running on your own iPhone)
+- An iPhone on iOS 17 or later, or the iOS Simulator
+
+### 1. Run in the Simulator
+
+```bash
+git clone https://github.com/Kbnaston/Expense-Tracking-App.git
+cd Expense-Tracking-App/ios
+open Budget.xcodeproj
+```
+
+1. Wait for Xcode to download the Plaid LinkKit package (first open only).
+2. Pick an iPhone simulator from the device menu at the top and press **⌘R**.
+3. On the last onboarding screen, tap **Explore with sample data** to see every screen filled in.
+4. Press **⌘U** to run the unit tests.
+
+### 2. Run on your iPhone
+
+1. In Xcode, click the blue **Budget** project in the sidebar → **Budget** target → **Signing & Capabilities**.
+2. Open the **Team** dropdown → **Add an Account…** and sign in with your Apple ID, then select your team.
+3. If you forked this repo, change the **Bundle Identifier** to something unique (e.g. `com.yourname.budget`).
+4. Plug in your iPhone, tap **Trust**, and turn on **Settings → Privacy & Security → Developer Mode**.
+5. Select your iPhone in Xcode's device menu and press **⌘R**.
+6. If the phone says "Untrusted Developer", go to **Settings → General → VPN & Device Management**, tap your Apple ID and choose **Trust**.
+
+> **Free Apple ID note:** apps installed this way expire after 7 days. Plug the phone in and press ⌘R again to reinstall.
+
+### 3. Run the backend (optional, for bank sync)
+
+1. Create a free Plaid account and get your **Sandbox** keys: <https://dashboard.plaid.com/developers/keys>
+2. Install and configure:
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+3. Fill in `.env`. Generate `JWT_SECRET` and `ENCRYPTION_KEY` separately with `openssl rand -hex 32`.
+4. Test and start the server:
+
+```bash
+npm test
+npm run dev
+```
+
+5. In the Simulator the Debug build already points at `http://localhost:8080`. In the app go to **Settings → Sign in or create an account → Accounts → Connect a bank**, pick any bank in Plaid Sandbox, and sign in with **user_good / pass_good**.
+
+> **On a real iPhone** the phone can't reach `localhost`. Expose the server over HTTPS (for example with ngrok or Cloudflare Tunnel) and set the `API_BASE_URL` build setting for Debug on the Budget target in Xcode.
+
+---
+
+## Tech stack
+
+**iOS:** SwiftUI, SwiftData, Swift Charts, LocalAuthentication, BackgroundTasks, UserNotifications, Keychain and Plaid LinkKit. iPhone only, portrait, with Dynamic Type, VoiceOver labels, and light and dark mode.
+
+**Backend:** Express 5, SQLite (better-sqlite3), argon2id password hashing, JWT (jose), TOTP 2FA (otplib), Plaid Node SDK, Zod validation, Helmet and rate limiting.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /auth/register`, `/auth/login`, `/auth/mfa/verify` | Sign up / sign in (with 2FA step) |
+| `POST /auth/refresh`, `/auth/logout`, `/auth/logout-all` | Rotating refresh tokens |
+| `POST /auth/mfa/setup`, `/auth/mfa/enable`, `/auth/mfa/disable` | 2FA enrolment and recovery codes |
+| `POST /plaid/link-token`, `/plaid/exchange` | Link or reconnect a bank |
+| `GET /plaid/items`, `GET /plaid/accounts`, `DELETE /plaid/items/:id` | Connections, balances, disconnect |
+| `POST /plaid/transactions/sync` | Incremental transaction sync |
+| `POST /plaid/webhook` | Signature-verified Plaid webhooks |
+| `GET /me`, `GET /me/export`, `DELETE /me` | Profile, data export, account deletion |
+
+---
+
+## Roadmap
+
+- [ ] Real-time sync with Apple Push Notifications (silent push from the Plaid webhook handler)
+- [ ] Deploy the backend (`backend/Dockerfile`) behind HTTPS
+- [ ] Plaid Production access and Universal Links for OAuth banks
+- [ ] Custom app icon
+- [ ] Fill in the `[bracketed]` placeholders in `ios/Budget/Resources/Legal/*.md` and have them reviewed
+- [ ] App Store submission
+
+---
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the security design and how to report a vulnerability. Never commit your real `backend/.env` file; it is already listed in `.gitignore`.
+
+## License
+
+Proprietary, all rights reserved. See [LICENSE](LICENSE). Third-party notices are in `ios/Budget/Resources/Legal/licenses.md`.

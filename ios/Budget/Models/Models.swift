@@ -1,0 +1,276 @@
+import Foundation
+import SwiftData
+
+// MARK: - Enums (stored as raw strings so SwiftData predicates stay simple)
+
+enum AccountKind: String, Codable, CaseIterable, Identifiable {
+    case checking, savings, credit, wallet, cash, investment, loan, other
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .checking: "Checking"
+        case .savings: "Savings"
+        case .credit: "Credit Card"
+        case .wallet: "E-Wallet"
+        case .cash: "Cash"
+        case .investment: "Investment"
+        case .loan: "Loan"
+        case .other: "Other"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .checking: "building.columns.fill"
+        case .savings: "banknote.fill"
+        case .credit: "creditcard.fill"
+        case .wallet: "wallet.pass.fill"
+        case .cash: "dollarsign.circle.fill"
+        case .investment: "chart.line.uptrend.xyaxis"
+        case .loan: "doc.text.fill"
+        case .other: "square.stack.fill"
+        }
+    }
+
+    /// Balances on these accounts are money owed.
+    var isLiability: Bool { self == .credit || self == .loan }
+}
+
+enum EntryKind: String, Codable, CaseIterable, Identifiable {
+    case expense, income, transfer
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+}
+
+enum BillFrequency: String, Codable, CaseIterable, Identifiable {
+    case weekly, biweekly, monthly, quarterly, yearly
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .weekly: "Weekly"
+        case .biweekly: "Every 2 weeks"
+        case .monthly: "Monthly"
+        case .quarterly: "Quarterly"
+        case .yearly: "Yearly"
+        }
+    }
+}
+
+// MARK: - Models
+
+@Model
+final class Account {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var institution: String?
+    var kindRaw: String
+    var balance: Decimal
+    var availableBalance: Decimal?
+    var currencyCode: String
+    var mask: String?
+    var plaidAccountId: String?
+    var plaidItemId: String?
+    var lastSynced: Date?
+    var createdAt: Date
+
+    @Relationship(deleteRule: .cascade, inverse: \LedgerEntry.account)
+    var entries: [LedgerEntry] = []
+
+    init(name: String, kind: AccountKind, balance: Decimal = 0, currencyCode: String, institution: String? = nil) {
+        self.id = UUID()
+        self.name = name
+        self.kindRaw = kind.rawValue
+        self.balance = balance
+        self.currencyCode = currencyCode
+        self.institution = institution
+        self.createdAt = .now
+    }
+
+    var kind: AccountKind {
+        get { AccountKind(rawValue: kindRaw) ?? .other }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    var isLinked: Bool { plaidAccountId != nil }
+
+    /// Positive for assets, negative for debts.
+    var netValue: Decimal { kind.isLiability ? -balance : balance }
+
+    var displayName: String {
+        if let mask, !mask.isEmpty { return "\(name) ••\(mask)" }
+        return name
+    }
+}
+
+@Model
+final class BudgetCategory {
+    @Attribute(.unique) var id: UUID
+    /// Stable key for built-in categories ("dining", "groceries", ...), used to map bank categories.
+    var key: String?
+    var name: String
+    var symbol: String
+    var colorHex: String
+    /// Monthly spending cap. `nil` means no budget is set.
+    var monthlyLimit: Decimal?
+    var isIncome: Bool
+    var sortOrder: Int
+
+    @Relationship(deleteRule: .nullify, inverse: \LedgerEntry.category)
+    var entries: [LedgerEntry] = []
+
+    @Relationship(deleteRule: .nullify, inverse: \Bill.category)
+    var bills: [Bill] = []
+
+    init(name: String, symbol: String, colorHex: String, monthlyLimit: Decimal? = nil, isIncome: Bool = false, sortOrder: Int = 0, key: String? = nil) {
+        self.id = UUID()
+        self.name = name
+        self.symbol = symbol
+        self.colorHex = colorHex
+        self.monthlyLimit = monthlyLimit
+        self.isIncome = isIncome
+        self.sortOrder = sortOrder
+        self.key = key
+    }
+
+    func spent(in interval: DateInterval) -> Decimal {
+        entries.reduce(Decimal.zero) { total, entry in
+            entry.countsTowardBudget && entry.date >= interval.start && entry.date < interval.end ? total + entry.amount : total
+        }
+    }
+}
+
+@Model
+final class LedgerEntry {
+    @Attribute(.unique) var id: UUID
+    /// Always positive; `kind` says which way the money moved.
+    var amount: Decimal
+    var kindRaw: String
+    var date: Date
+    /// False when the bank only gave a calendar day (time is set to noon).
+    var hasPreciseTime: Bool
+    var merchant: String
+    var note: String
+    var isPending: Bool
+    /// Excluded entries are shown but never count toward budgets or totals.
+    var isExcluded: Bool
+    /// Set when the user picks a category, so bank syncs never overwrite their choice.
+    var userCategorized: Bool
+    /// Plaid transaction id for synced entries; nil for manual entries.
+    var externalId: String?
+    var bankCategory: String?
+    var currencyCode: String
+    var createdAt: Date
+
+    var category: BudgetCategory?
+    var account: Account?
+
+    init(amount: Decimal, kind: EntryKind, date: Date = .now, merchant: String, note: String = "", currencyCode: String, hasPreciseTime: Bool = true) {
+        self.id = UUID()
+        self.amount = amount
+        self.kindRaw = kind.rawValue
+        self.date = date
+        self.hasPreciseTime = hasPreciseTime
+        self.merchant = merchant
+        self.note = note
+        self.isPending = false
+        self.isExcluded = false
+        self.userCategorized = false
+        self.currencyCode = currencyCode
+        self.createdAt = .now
+    }
+
+    var kind: EntryKind {
+        get { EntryKind(rawValue: kindRaw) ?? .expense }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    var isSynced: Bool { externalId != nil }
+    var countsTowardBudget: Bool { kind == .expense && !isExcluded }
+}
+
+@Model
+final class Bill {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var amount: Decimal
+    var nextDueDate: Date
+    var frequencyRaw: String
+    var isSubscription: Bool
+    var isAutoPay: Bool
+    /// Days before the due date to send a reminder; -1 turns reminders off.
+    var remindDaysBefore: Int
+    var note: String
+    var createdAt: Date
+
+    var category: BudgetCategory?
+
+    init(name: String, amount: Decimal, nextDueDate: Date, frequency: BillFrequency, isSubscription: Bool = false, isAutoPay: Bool = false, remindDaysBefore: Int = 2, note: String = "") {
+        self.id = UUID()
+        self.name = name
+        self.amount = amount
+        self.nextDueDate = nextDueDate
+        self.frequencyRaw = frequency.rawValue
+        self.isSubscription = isSubscription
+        self.isAutoPay = isAutoPay
+        self.remindDaysBefore = remindDaysBefore
+        self.note = note
+        self.createdAt = .now
+    }
+
+    var frequency: BillFrequency {
+        get { BillFrequency(rawValue: frequencyRaw) ?? .monthly }
+        set { frequencyRaw = newValue.rawValue }
+    }
+
+    var monthlyCost: Decimal { BillSchedule.monthlyCost(amount: amount, frequency: frequency) }
+}
+
+@Model
+final class SavingsGoal {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var symbol: String
+    var colorHex: String
+    var target: Decimal
+    var targetDate: Date?
+    var isArchived: Bool
+    var createdAt: Date
+
+    @Relationship(deleteRule: .cascade, inverse: \GoalContribution.goal)
+    var contributions: [GoalContribution] = []
+
+    init(name: String, symbol: String, colorHex: String, target: Decimal, targetDate: Date? = nil) {
+        self.id = UUID()
+        self.name = name
+        self.symbol = symbol
+        self.colorHex = colorHex
+        self.target = target
+        self.targetDate = targetDate
+        self.isArchived = false
+        self.createdAt = .now
+    }
+
+    var saved: Decimal { contributions.reduce(Decimal.zero) { $0 + $1.amount } }
+    var progress: Double { GoalMath.progress(saved: saved, target: target) }
+    var isComplete: Bool { saved >= target }
+}
+
+@Model
+final class GoalContribution {
+    @Attribute(.unique) var id: UUID
+    /// Positive for deposits, negative for withdrawals.
+    var amount: Decimal
+    var date: Date
+    var note: String
+    var goal: SavingsGoal?
+
+    init(amount: Decimal, date: Date = .now, note: String = "") {
+        self.id = UUID()
+        self.amount = amount
+        self.date = date
+        self.note = note
+    }
+}

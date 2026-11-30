@@ -1,0 +1,14 @@
+# Xcode
+ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+ios/DerivedData/
+xcuserdata/
+*.xcuserstate
+.build/
+.swiftpm/
+# Node
+backend/node_modules/
+backend/dist/
+backend/data/
+backend/.env
+# OS
+.DS_Store
