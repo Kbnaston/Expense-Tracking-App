@@ -1,19 +1,20 @@
 import SwiftUI
 import UIKit
 
-/// Clean, minimal look: warm off-white canvas, white hairline cards, one coral accent.
+/// Clean, minimal look: warm off-white canvas, white hairline cards, one accent colour.
 /// Every color adapts to light and dark mode.
 enum Theme {
     static let cardRadius: CGFloat = 16
 
-    /// Coral. Also the app's AccentColor asset, so buttons and links pick it up automatically.
-    static let accent = Color(light: 0xD85A30, dark: 0xE8774F)
-    static let accentSoft = Color(light: 0xFAECE7, dark: 0x3A2219)
+    /// The accent the user picked in Settings (coral by default). Reading it inside a view's body
+    /// makes that view follow changes, because it reads the observable AppSettings.
+    @MainActor static var accent: Color { AppSettings.shared.accentTheme.color }
+    @MainActor static var accentSoft: Color { AppSettings.shared.accentTheme.softColor }
 
     static let positive = Color(light: 0x3B6D11, dark: 0x97C459)
     static let warning = Color(light: 0xBA7517, dark: 0xEF9F27)
     static let warningSoft = Color(light: 0xFAEEDA, dark: 0x3A2A10)
-    /// Deeper than the coral accent so "over budget" never looks like normal progress.
+    /// A deep red so "over budget" never looks like normal progress.
     static let negative = Color(light: 0xA32D2D, dark: 0xF09595)
 
     static let background = Color(light: 0xFAFAF8, dark: 0x0F0F0E)
@@ -21,8 +22,8 @@ enum Theme {
     static let hairline = Color(light: 0xE8E6DF, dark: 0x2C2C2A)
     static let subtleFill = Color(light: 0xF1EFE8, dark: 0x262624)
 
-    /// Coral while under the warning threshold, amber approaching the limit, red over it.
-    static func budgetColor(progress: Double, warningAt threshold: Double = 0.8) -> Color {
+    /// The accent while under the warning threshold, amber approaching the limit, red over it.
+    @MainActor static func budgetColor(progress: Double, warningAt threshold: Double = 0.8) -> Color {
         if progress >= 1 { return negative }
         if progress >= threshold { return warning }
         return accent
@@ -82,4 +83,39 @@ extension View {
     func themedListBackground() -> some View {
         scrollContentBackground(.hidden).background(Theme.background)
     }
+}
+
+/// Accent colours the user can choose from. Each has a light and dark version picked so white
+/// text on a filled button stays readable, plus a soft tint for icon backgrounds.
+enum AccentTheme: String, CaseIterable, Identifiable {
+    case coral, ocean, teal, sage, lavender, rose
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .coral: "Coral"
+        case .ocean: "Ocean"
+        case .teal: "Teal"
+        case .sage: "Sage"
+        case .lavender: "Lavender"
+        case .rose: "Rose"
+        }
+    }
+
+    private var values: (light: UInt32, dark: UInt32, softLight: UInt32, softDark: UInt32) {
+        switch self {
+        case .coral: (0xD85A30, 0xE8774F, 0xFAECE7, 0x3A2219)
+        case .ocean: (0x2F6BD8, 0x4C86EB, 0xE7EEFB, 0x16233A)
+        case .teal: (0x12808A, 0x2AA3AD, 0xE2F2F3, 0x10292B)
+        case .sage: (0x3B8257, 0x4FA373, 0xE5F1E9, 0x16291D)
+        case .lavender: (0x6A5ACD, 0x8577E8, 0xEDEAFB, 0x221E3A)
+        case .rose: (0xC2476F, 0xDB6A93, 0xF9E6ED, 0x351A25)
+        }
+    }
+
+    var color: Color { Color(light: values.light, dark: values.dark) }
+    /// For things that store a colour, like a new savings plan's goal.
+    var hex: String { String(format: "#%06X", values.light) }
+    var softColor: Color { Color(light: values.softLight, dark: values.softDark) }
 }

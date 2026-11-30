@@ -57,11 +57,12 @@ struct MainTabView: View {
     @State private var planSection: PlanSection = .budgets
     @State private var showQuickAdd = false
 
-    private static let addIcon: UIImage = {
+    /// Tab bars draw item images themselves, so the + is pre-tinted with the current accent.
+    private var addIcon: UIImage {
         let config = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
         let image = UIImage(systemName: "plus.circle.fill", withConfiguration: config) ?? UIImage()
         return image.withTintColor(UIColor(Theme.accent), renderingMode: .alwaysOriginal)
-    }()
+    }
 
     /// Tapping the center + opens Quick Add and leaves you on the tab you were on.
     private var selection: Binding<AppTab> {
@@ -84,7 +85,7 @@ struct MainTabView: View {
                     Label {
                         Text("Add")
                     } icon: {
-                        Image(uiImage: Self.addIcon)
+                        Image(uiImage: addIcon)
                     }
                 }
                 .tag(AppTab.add)

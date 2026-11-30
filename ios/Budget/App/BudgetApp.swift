@@ -19,8 +19,18 @@ struct BudgetApp: App {
                 .onOpenURL { url in GoogleSignInFlow.handle(url) }
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(Theme.accent)
+                // UIKit-drawn controls (menus, pickers, alerts) take their colour from the window.
+                .onAppear { Self.applyWindowTint(settings.accentTheme) }
+                .onChange(of: settings.accentTheme) { _, theme in Self.applyWindowTint(theme) }
         }
         .modelContainer(Persistence.container)
+    }
+
+    private static func applyWindowTint(_ theme: AccentTheme) {
+        let color = UIColor(theme.color)
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.tintColor = color }
+        }
     }
 }
 

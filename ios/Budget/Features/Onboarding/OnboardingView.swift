@@ -219,7 +219,7 @@ struct CheckboxToggleStyle: ToggleStyle {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
                     .font(.title2)
-                    .foregroundStyle(configuration.isOn ? Color.accentColor : .secondary)
+                    .foregroundStyle(configuration.isOn ? Theme.accent : .secondary)
                 configuration.label
                     .multilineTextAlignment(.leading)
                     .foregroundStyle(.primary)

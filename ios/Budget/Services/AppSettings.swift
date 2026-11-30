@@ -24,6 +24,7 @@ final class AppSettings {
         static let mainAccount = "settings.mainAccount"
         static let hiddenTips = "settings.hiddenTips"
         static let homePlanGoal = "settings.homePlanGoal"
+        static let accentTheme = "settings.accentTheme"
     }
 
     private let defaults: UserDefaults
@@ -43,6 +44,8 @@ final class AppSettings {
     var billRemindersEnabled: Bool { didSet { defaults.set(billRemindersEnabled, forKey: Key.billReminders) } }
     var currencyCode: String { didSet { defaults.set(currencyCode, forKey: Key.currency) } }
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
+    /// The app's accent colour, chosen in Settings.
+    var accentTheme: AccentTheme { didSet { defaults.set(accentTheme.rawValue, forKey: Key.accentTheme) } }
     /// The account Quick Add uses by default and Home shows first after the total.
     var mainAccountID: UUID? { didSet { defaults.set(mainAccountID?.uuidString, forKey: Key.mainAccount) } }
     /// Tips and detected subscriptions the user said aren't relevant.
@@ -64,6 +67,7 @@ final class AppSettings {
         billRemindersEnabled = defaults.object(forKey: Key.billReminders) as? Bool ?? true
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
+        accentTheme = AccentTheme(rawValue: defaults.string(forKey: Key.accentTheme) ?? "") ?? .coral
         mainAccountID = defaults.string(forKey: Key.mainAccount).flatMap(UUID.init(uuidString:))
         hiddenTips = Set(defaults.stringArray(forKey: Key.hiddenTips) ?? [])
         homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))

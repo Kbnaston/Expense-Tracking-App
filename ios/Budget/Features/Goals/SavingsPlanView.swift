@@ -133,7 +133,7 @@ struct SavingsPlanView: View {
     }
 
     private func save() {
-        let goal = SavingsGoal(name: String(trimmedName.prefix(60)), symbol: "target", colorHex: "#D85A30",
+        let goal = SavingsGoal(name: String(trimmedName.prefix(60)), symbol: "target", colorHex: settings.accentTheme.hex,
                                target: amount, targetDate: deadline)
         context.insert(goal)
         if applyBudgets, let plan {

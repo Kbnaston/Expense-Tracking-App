@@ -55,6 +55,7 @@ struct SettingsView: View {
                     } label: {
                         Label("Appearance", systemImage: "circle.lefthalf.filled")
                     }
+                    ThemeColorPicker()
                     NavigationLink { NotificationSettingsView() } label: {
                         Label("Alerts & reminders", systemImage: "bell.badge.fill")
                     }
@@ -229,5 +230,42 @@ struct NotificationSettingsView: View {
 
     private func refreshStatus() async {
         status = await NotificationManager.shared.authorizationStatus()
+    }
+}
+
+/// A row of colour swatches; the whole app switches as soon as one is tapped.
+struct ThemeColorPicker: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Theme colour", systemImage: "paintpalette.fill")
+                Spacer()
+                Text(settings.accentTheme.name).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 0) {
+                ForEach(AccentTheme.allCases) { theme in
+                    let selected = settings.accentTheme == theme
+                    Button {
+                        withAnimation(.snappy) { settings.accentTheme = theme }
+                    } label: {
+                        ZStack {
+                            Circle().fill(theme.color).frame(width: 32, height: 32)
+                            if selected {
+                                Circle().strokeBorder(theme.color, lineWidth: 2).frame(width: 42, height: 42)
+                                Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(theme.name)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 }

@@ -15,7 +15,7 @@ The app is **local-first**. Your budgets, transactions, bills and goals are stor
 
 ## The app at a glance
 
-A clean, minimal design with a warm coral accent, in light and dark mode.
+A clean, minimal design in light and dark mode. Pick your theme colour in You › Preferences: Coral (default), Ocean, Teal, Sage, Lavender or Rose.
 
 | Tab | What's there |
 |---|---|
