@@ -220,6 +220,8 @@ enum Insights {
     struct BudgetInfo {
         var categoryID: UUID
         var limit: Decimal
+        /// Rent, bills and the like, paid in one go, so "slow down" doesn't apply.
+        var isFixed = false
     }
 
     /// A cost-cutting tip. Every idea is about spending less, never about moving money around.
@@ -278,7 +280,7 @@ enum Insights {
         // budget is gone) so one big early purchase doesn't trigger a warning on day 2.
         let tight = budgets.compactMap { budget -> (idea: SavingsIdea, pace: Double)? in
             let spent = spentByCategory[budget.categoryID] ?? 0
-            guard budget.limit > 0, spent <= budget.limit, daysLeft > 0, elapsedFraction > 0,
+            guard !budget.isFixed, budget.limit > 0, spent < budget.limit, daysLeft > 0, elapsedFraction > 0,
                   elapsedFraction >= 0.15 || spent >= budget.limit / 2 else { return nil }
             let projected = spent / Decimal(elapsedFraction)
             guard projected > budget.limit else { return nil }

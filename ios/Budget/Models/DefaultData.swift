@@ -49,6 +49,10 @@ enum DefaultData {
         "sideIncome", "investmentIncome", "refunds", "otherIncome",
     ]
 
+    /// Categories for costs paid in one go each month (rent, bills, insurance, loans, subscriptions).
+    /// Pace-based advice like "slow down" doesn't apply to them.
+    static let fixedCostKeys = ["housing", "utilities", "insurance", "debt", "subscriptions"]
+
     /// Bump when the built-in list changes so existing users receive the new categories once.
     static let categoriesVersion = 2
     private static let versionKey = "defaultCategoriesVersion"

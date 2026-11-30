@@ -228,6 +228,7 @@ final class SavingsGoal {
     var colorHex: String
     var target: Decimal
     var targetDate: Date?
+    /// No longer used (goals can't be archived). Kept so existing data still opens.
     var isArchived: Bool
     var createdAt: Date
 

@@ -158,6 +158,14 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(found.first?.perDay, 5)
     }
 
+    func testNoSlowDownTipForFixedCostsOrUsedUpBudgets() {
+        let rent = UUID(), dining = UUID()
+        // Rent paid in full early in the month, and a budget spent exactly to the limit.
+        let found = ideas(budgets: [.init(categoryID: rent, limit: 1500, isFixed: true), .init(categoryID: dining, limit: 200)],
+                          spent: [rent: 1500, dining: 200], daysLeft: 10)
+        XCTAssertFalse(found.contains { $0.kind == .slowDown })
+    }
+
     func testOverBudgetComesBeforeTightBudget() {
         let shopping = UUID(), dining = UUID()
         let found = ideas(budgets: [.init(categoryID: dining, limit: 200), .init(categoryID: shopping, limit: 100)],

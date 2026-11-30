@@ -74,6 +74,20 @@ private struct DashboardContent: View {
     private var budgeted: Decimal { categories.filter { !$0.isIncome }.compactMap(\.monthlyLimit).reduce(0, +) }
     private var left: Decimal { budgeted - spent }
 
+    /// What's left in everyday budgets, leaving out fixed costs like rent and bills,
+    /// so the per-day figure isn't inflated by a payment that hasn't gone out yet.
+    private var everydayLeft: Decimal? {
+        let everyday = categories.filter { category in
+            !category.isIncome && (category.monthlyLimit ?? 0) > 0 && !DefaultData.fixedCostKeys.contains(category.key ?? "")
+        }
+        guard !everyday.isEmpty else { return nil }
+        let ids = Set(everyday.map(\.id))
+        let limit = everyday.compactMap(\.monthlyLimit).reduce(0, +)
+        let used = monthEntries.filter { $0.countsTowardBudget && ($0.category.map { ids.contains($0.id) } ?? false) }
+            .reduce(Decimal.zero) { $0 + $1.amount }
+        return limit - used
+    }
+
     /// Days left in the month including today.
     private var daysLeft: Int {
         let calendar = Calendar.current
@@ -106,7 +120,7 @@ private struct DashboardContent: View {
             }
             budgetCard
             if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
-            if isCurrentMonth, let plan = goals.first(where: { $0.id == settings.homePlanGoalID && !$0.isArchived }) {
+            if isCurrentMonth, let plan = goals.first(where: { $0.id == settings.homePlanGoalID }) {
                 SavingsPlanCard(goal: plan)
             }
             if isCurrentMonth { InsightsCard() }
@@ -159,8 +173,10 @@ private struct DashboardContent: View {
         let base = "\(settings.format(spent)) of \(settings.format(budgeted))"
         guard isCurrentMonth, left > 0 else { return base }
         if daysLeft == 1 { return "\(base) · last day of the month" }
-        let perDay = left / Decimal(daysLeft)
-        return "\(base) · \(settings.format(perDay))/day for \(daysLeft) day\(daysLeft == 1 ? "" : "s")"
+        let available = everydayLeft ?? left
+        guard available > 0 else { return base }
+        let perDay = available / Decimal(daysLeft)
+        return "\(base) · \(settings.format(perDay))/day for \(daysLeft) days"
     }
 
     private func alertBanner(_ category: BudgetCategory, ratio: Double) -> some View {

@@ -7,9 +7,8 @@ struct GoalsView: View {
     @Query(sort: \SavingsGoal.createdAt) private var allGoals: [SavingsGoal]
     @State private var showAdd = false
     @State private var showPlanner = false
-    @State private var showArchived = false
 
-    private var goals: [SavingsGoal] { allGoals.filter { $0.isArchived == showArchived } }
+    private var goals: [SavingsGoal] { allGoals }
     private var totalSaved: Decimal { goals.reduce(0) { $0 + $1.saved } }
     private var totalTarget: Decimal { goals.reduce(0) { $0 + $1.target } }
 
@@ -18,30 +17,26 @@ struct GoalsView: View {
             VStack(spacing: 16) {
                 if goals.isEmpty {
                     ContentUnavailableView {
-                        Label(showArchived ? "No archived goals" : "Start saving", systemImage: "target")
+                        Label("Start saving", systemImage: "target")
                     } description: {
-                        Text(showArchived ? "Goals you archive appear here." : "Create a goal like an emergency fund or a trip and track your progress.")
+                        Text("Create a goal like an emergency fund or a trip and track your progress.")
                     } actions: {
-                        if !showArchived {
-                            VStack(spacing: 10) {
-                                Button("Make a Savings Plan") { showPlanner = true }.buttonStyle(.borderedProminent)
-                                Button("Just Create a Goal") { showAdd = true }
-                            }
+                        VStack(spacing: 10) {
+                            Button("Make a Savings Plan") { showPlanner = true }.buttonStyle(.borderedProminent)
+                            Button("Just Create a Goal") { showAdd = true }
                         }
                     }
                     .padding(.top, 60)
                 } else {
-                    if !showArchived {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Total saved").font(.subheadline).foregroundStyle(.secondary)
-                            MoneyText(amount: totalSaved).font(.system(size: 34, weight: .bold, design: .rounded))
-                            ProgressBar(value: GoalMath.progress(saved: totalSaved, target: totalTarget), height: 10)
-                            Text("of \(settings.format(totalTarget)) across \(goals.count) goal\(goals.count == 1 ? "" : "s")")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .card(padding: 20)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Total saved").font(.subheadline).foregroundStyle(.secondary)
+                        MoneyText(amount: totalSaved).font(.system(size: 34, weight: .bold, design: .rounded))
+                        ProgressBar(value: GoalMath.progress(saved: totalSaved, target: totalTarget), height: 10)
+                        Text("of \(settings.format(totalTarget)) across \(goals.count) goal\(goals.count == 1 ? "" : "s")")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
+                    .card(padding: 20)
                     ForEach(goals) { goal in
                         NavigationLink { GoalDetailView(goal: goal) } label: { GoalCard(goal: goal) }
                             .buttonStyle(.plain)
@@ -53,9 +48,6 @@ struct GoalsView: View {
         }
         .background(Theme.background)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(showArchived ? "Active" : "Archived") { withAnimation { showArchived.toggle() } }
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Savings plan", systemImage: "wand.and.stars") { showPlanner = true }
@@ -221,13 +213,8 @@ struct GoalDetailView: View {
                 Button("Edit Goal", systemImage: "pencil") { showEditor = true }
                 if settings.homePlanGoalID == goal.id {
                     Button("Remove from Home", systemImage: "eye.slash") { settings.homePlanGoalID = nil }
-                } else if !goal.isArchived {
+                } else {
                     Button("Show on Home", systemImage: "house") { settings.homePlanGoalID = goal.id }
-                }
-                Button(goal.isArchived ? "Unarchive" : "Archive", systemImage: "archivebox") {
-                    goal.isArchived.toggle()
-                    try? context.save()
-                    dismiss()
                 }
                 Button("Delete Goal", systemImage: "trash", role: .destructive) { confirmDelete = true }
             } label: {

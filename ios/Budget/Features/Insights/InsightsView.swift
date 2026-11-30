@@ -23,7 +23,10 @@ struct InsightsSnapshot {
         let income = thisMonth.filter { $0.kind == .income && !$0.isExcluded }.reduce(Decimal.zero) { $0 + $1.amount }
         let spent = thisMonth.filter { $0.kind == .expense && !$0.isExcluded }.reduce(Decimal.zero) { $0 + $1.amount }
         let budgets = categories.compactMap { category in
-            category.monthlyLimit.map { Insights.BudgetInfo(categoryID: category.id, limit: $0) }
+            category.monthlyLimit.map {
+                Insights.BudgetInfo(categoryID: category.id, limit: $0,
+                                    isFixed: DefaultData.fixedCostKeys.contains(category.key ?? ""))
+            }
         }
         let daysLeft = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: month.end).day ?? 0
         let ideas = Insights.savingsIdeas(
@@ -111,7 +114,7 @@ struct InsightsView: View {
     }
 
     private var planGoal: SavingsGoal? {
-        goals.first { $0.id == settings.homePlanGoalID && !$0.isArchived }
+        goals.first { $0.id == settings.homePlanGoalID }
     }
 
     /// Tips hidden by the user (detected subscriptions hidden in Bills don't count here).
@@ -151,7 +154,10 @@ struct InsightsView: View {
         let last = MonthRange.interval(containing: thisMonth.start.addingTimeInterval(-1))
         let before = MonthRange.interval(containing: last.start.addingTimeInterval(-1))
         let budgets = categories.compactMap { category in
-            category.monthlyLimit.map { Insights.BudgetInfo(categoryID: category.id, limit: $0) }
+            category.monthlyLimit.map {
+                Insights.BudgetInfo(categoryID: category.id, limit: $0,
+                                    isFixed: DefaultData.fixedCostKeys.contains(category.key ?? ""))
+            }
         }
         if let review = Habits.review(entries.map(Insights.Txn.init), interval: last, previous: before, budgets: budgets) {
             ReviewCard(title: "\(last.start.formatted(.dateTime.month(.wide))) in review",
