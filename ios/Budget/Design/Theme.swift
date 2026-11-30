@@ -11,6 +11,23 @@ enum Theme {
     @MainActor static var accent: Color { AppSettings.shared.accentTheme.color }
     @MainActor static var accentSoft: Color { AppSettings.shared.accentTheme.softColor }
 
+    /// A rich panel in the theme colour, for the top of Home.
+    @MainActor static var heroBackground: some View {
+        ZStack {
+            accent
+            // Deepen toward the bottom-right and add two soft circles, so the panel has some depth.
+            LinearGradient(colors: [.white.opacity(0.12), .black.opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            GeometryReader { proxy in
+                Circle().fill(.white.opacity(0.10))
+                    .frame(width: proxy.size.width * 0.7)
+                    .offset(x: proxy.size.width * 0.55, y: -proxy.size.width * 0.35)
+                Circle().fill(.white.opacity(0.06))
+                    .frame(width: proxy.size.width * 0.5)
+                    .offset(x: proxy.size.width * 0.72, y: proxy.size.height * 0.45)
+            }
+        }
+    }
+
     static let positive = Color(light: 0x3B6D11, dark: 0x97C459)
     static let warning = Color(light: 0xBA7517, dark: 0xEF9F27)
     static let warningSoft = Color(light: 0xFAEEDA, dark: 0x3A2A10)
