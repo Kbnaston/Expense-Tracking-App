@@ -1,4 +1,0 @@
-module third_party_IsAppEncrypted {
-umbrella "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/SourcePackages/checkouts/GoogleUtilities/third_party/IsAppEncrypted/Public"
-export *
-}

@@ -1,4 +1,0 @@
-module AppCheckCore {
-header "AppCheckCore-Swift.h"
-export *
-}

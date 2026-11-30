@@ -1,4 +1,0 @@
-module GoogleUtilities_Environment {
-umbrella "/Users/kynastonbustan/Coding Project/Expense Tracking App/BudgetApp/ios/build/device/SourcePackages/checkouts/GoogleUtilities/GoogleUtilities/Environment/Public"
-export *
-}

@@ -12,3 +12,6 @@ backend/data/
 backend/.env
 # OS
 .DS_Store
+
+# Local Xcode build output
+ios/build/
