@@ -130,6 +130,30 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var accountSection: some View {
+        if AuthService.accountsEnabled {
+            onlineAccountSection
+        } else {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Stored on this iPhone")
+                        Text("No account or sign-in needed. Everything you add stays on this device.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "iphone").foregroundStyle(Theme.accent)
+                }
+            } header: {
+                Text("Your data")
+            } footer: {
+                Text("To keep a copy somewhere else, use Export & data below.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var onlineAccountSection: some View {
         Section {
             if auth.isSignedIn {
                 LabeledContent {

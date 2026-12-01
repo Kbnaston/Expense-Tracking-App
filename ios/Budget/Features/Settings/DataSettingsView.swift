@@ -55,7 +55,9 @@ struct DataSettingsView: View {
                     Label("Erase all data on this iPhone", systemImage: "trash")
                 }
             } footer: {
-                Text("Deletes every transaction, budget, bill, goal and account stored on this iPhone. To delete your online account, use Settings › Account.")
+                Text(AuthService.accountsEnabled
+                     ? "Deletes every transaction, budget, bill, goal and account stored on this iPhone. To delete your online account, use Settings › Account."
+                     : "Deletes every transaction, budget, bill, goal and account stored on this iPhone.")
             }
 
             if let message {

@@ -119,7 +119,7 @@ struct OnboardingView: View {
                 FeatureRow(symbol: "eye.slash.fill", color: .indigo, title: "No bank logins",
                            text: "Pebble never asks for your bank password and never connects to your bank.")
                 FeatureRow(symbol: "lock.shield.fill", color: .purple, title: "Locked down",
-                           text: "Encrypted connections, optional two-factor sign-in, and no ads or tracking. Ever.")
+                           text: "Lock the app with Face ID, hide amounts when others are around, and no ads or tracking. Ever.")
                 if BiometricAuthenticator.isAvailable {
                     Toggle(isOn: $enableLock) {
                         Label("Lock with \(BiometricAuthenticator.label)", systemImage: BiometricAuthenticator.symbol)
