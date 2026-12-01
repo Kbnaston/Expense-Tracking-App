@@ -9,6 +9,8 @@ struct BillEditorView: View {
     @Environment(AppSettings.self) private var settings
     @Query(filter: #Predicate<BudgetCategory> { !$0.isIncome }, sort: \BudgetCategory.sortOrder)
     private var categories: [BudgetCategory]
+    @Query(sort: \Account.name) private var accounts: [Account]
+    @State private var payFromID: UUID?
 
     @State private var name = ""
     @State private var amount: Decimal = 0
@@ -56,15 +58,26 @@ struct BillEditorView: View {
                 }
                 Section {
                     Toggle("Subscription", isOn: $isSubscription)
-                    Toggle("Paid automatically (autopay)", isOn: $isAutoPay)
+                    Toggle("Paid automatically (autopay)", isOn: $isAutoPay.animation())
+                    if isAutoPay {
+                        Picker("Take it from", selection: $payFromID) {
+                            Text("Don't deduct").tag(UUID?.none)
+                            ForEach(accounts) { Text($0.displayName).tag(Optional($0.id)) }
+                        }
+                    }
                     Picker("Reminder", selection: $remindDaysBefore) {
                         ForEach(reminderOptions, id: \.self) { Text(reminderLabel($0)).tag($0) }
                     }
                 } footer: {
-                    if !settings.billRemindersEnabled {
-                        Text("Bill reminders are turned off in Settings › Notifications.")
-                    } else {
-                        Text("Reminders arrive at 9:00 AM.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if isAutoPay, let account = accounts.first(where: { $0.id == payFromID }) {
+                            Text("On each due date Pebble adds this bill as an expense and takes it off \(account.name)'s balance.")
+                        }
+                        if !settings.billRemindersEnabled {
+                            Text("Bill reminders are turned off in Settings › Notifications.")
+                        } else {
+                            Text("Reminders arrive at 9:00 AM.")
+                        }
                     }
                 }
                 Section {
@@ -103,6 +116,7 @@ struct BillEditorView: View {
         categoryID = bill.category?.id
         isSubscription = bill.isSubscription
         isAutoPay = bill.isAutoPay
+        payFromID = bill.payFrom?.id
         remindDaysBefore = bill.remindDaysBefore
         note = bill.note
     }
@@ -122,6 +136,7 @@ struct BillEditorView: View {
         target.category = categories.first { $0.id == categoryID }
         target.isSubscription = isSubscription
         target.isAutoPay = isAutoPay
+        target.payFrom = isAutoPay ? accounts.first { $0.id == payFromID } : nil
         target.remindDaysBefore = remindDaysBefore
         target.note = String(note.prefix(500))
         try? context.save()

@@ -82,6 +82,10 @@ final class Account {
     @Relationship(deleteRule: .cascade, inverse: \LedgerEntry.account)
     var entries: [LedgerEntry] = []
 
+    /// Bills set to be taken from this account automatically on their due date.
+    @Relationship(deleteRule: .nullify, inverse: \Bill.payFrom)
+    var autopayBills: [Bill] = []
+
     init(name: String, kind: AccountKind, balance: Decimal = 0, currencyCode: String, institution: String? = nil) {
         self.id = UUID()
         self.name = name
@@ -207,6 +211,8 @@ final class Bill {
     var createdAt: Date
 
     var category: BudgetCategory?
+    /// With autopay on, the account Pebble takes the money from on each due date.
+    var payFrom: Account?
 
     init(name: String, amount: Decimal, nextDueDate: Date, frequency: BillFrequency, isSubscription: Bool = false, isAutoPay: Bool = false, remindDaysBefore: Int = 2, note: String = "") {
         self.id = UUID()
