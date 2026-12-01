@@ -19,6 +19,7 @@ final class AppSettings {
         static let warningThreshold = "settings.warningThreshold"
         static let rapidAlerts = "settings.rapidPurchaseAlerts"
         static let billReminders = "settings.billReminders"
+        static let deductionAlerts = "settings.deductionAlerts"
         static let currency = "settings.currency"
         static let appearance = "settings.appearance"
         static let mainAccount = "settings.mainAccount"
@@ -43,6 +44,8 @@ final class AppSettings {
     var budgetWarningThreshold: Double { didSet { defaults.set(budgetWarningThreshold, forKey: Key.warningThreshold) } }
     var rapidPurchaseAlertsEnabled: Bool { didSet { defaults.set(rapidPurchaseAlertsEnabled, forKey: Key.rapidAlerts) } }
     var billRemindersEnabled: Bool { didSet { defaults.set(billRemindersEnabled, forKey: Key.billReminders) } }
+    /// Tell the user whenever Pebble takes money out of an account by itself (autopay bills, Apple Pay).
+    var deductionAlertsEnabled: Bool { didSet { defaults.set(deductionAlertsEnabled, forKey: Key.deductionAlerts) } }
     var currencyCode: String { didSet { defaults.set(currencyCode, forKey: Key.currency) } }
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
     /// The app's accent colour, chosen in Settings.
@@ -70,6 +73,7 @@ final class AppSettings {
         budgetWarningThreshold = defaults.object(forKey: Key.warningThreshold) as? Double ?? 0.8
         rapidPurchaseAlertsEnabled = defaults.object(forKey: Key.rapidAlerts) as? Bool ?? true
         billRemindersEnabled = defaults.object(forKey: Key.billReminders) as? Bool ?? true
+        deductionAlertsEnabled = defaults.object(forKey: Key.deductionAlerts) as? Bool ?? true
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: Key.accentTheme) ?? "") ?? .coral

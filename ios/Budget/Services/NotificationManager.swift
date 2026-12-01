@@ -95,6 +95,26 @@ final class NotificationManager {
         deliverNow(identifier: key, title: "Lots of purchases today", body: message, thread: "spending")
     }
 
+    // MARK: Automatic deductions
+
+    /// Tells the user Pebble has taken money out of an account by itself, and what the balance is now.
+    /// `source` says why, e.g. "Rent was paid automatically" or "Apple Pay at Blue Door Café".
+    func notifyDeduction(entry: LedgerEntry, source: String) {
+        guard settings.deductionAlertsEnabled, let account = entry.account else { return }
+        let title = source
+        let body: String
+        if settings.hideAmounts {
+            body = "Taken from \(account.name). Open Pebble to see the details."
+        } else {
+            let code = account.currencyCode
+            let balance = account.kind.isLiability
+                ? "\(account.balance.currency(code)) now owed"
+                : "balance now \(account.balance.currency(code))"
+            body = "\(entry.amount.currency(code)) taken from \(account.name), \(balance)."
+        }
+        deliverNow(identifier: "deduction.\(entry.id.uuidString)", title: title, body: body, thread: "deductions")
+    }
+
     private func deliverNow(identifier: String, title: String, body: String, thread: String) {
         let content = UNMutableNotificationContent()
         content.title = title
