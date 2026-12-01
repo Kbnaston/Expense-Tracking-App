@@ -36,6 +36,11 @@ enum LoginOutcome {
 final class AuthService {
     static let shared = AuthService()
 
+    /// Online accounts are switched off for now, so Pebble runs entirely on this iPhone.
+    /// Sign-in, two-factor and saving data to an account live on the feature/account-sync branch.
+    /// Turn this on (and point APIBaseURL at a running server) to bring them back.
+    static let accountsEnabled = false
+
     private(set) var isSignedIn: Bool
     private(set) var profile: UserProfile?
 
@@ -47,13 +52,13 @@ final class AuthService {
     private struct RecoveryCodes: Decodable { let recoveryCodes: [String] }
 
     init() {
-        isSignedIn = TokenStore.load() != nil
+        isSignedIn = Self.accountsEnabled && TokenStore.load() != nil
         expiryObserver = NotificationCenter.default.addObserver(forName: .sessionExpired, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.clearLocalSession() }
         }
     }
 
-    var isBackendConfigured: Bool { APIClient.configuredBaseURL() != nil }
+    var isBackendConfigured: Bool { Self.accountsEnabled && APIClient.configuredBaseURL() != nil }
 
     func register(email: String, password: String) async throws {
         let response: AuthResponse = try await api.request(

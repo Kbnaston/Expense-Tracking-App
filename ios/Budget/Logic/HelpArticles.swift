@@ -102,7 +102,7 @@ struct HelpArticle: Identifiable, Hashable {
               keywords: ["demo", "example", "test", "explore"]),
         .init(id: "need-account", topic: .gettingStarted,
               question: "Do I need to sign up?",
-              answer: "No. An account is optional and everything works without one. Your budgets and transactions stay on this iPhone either way.",
+              answer: "No. There's no account or sign-in. Pebble works entirely on this iPhone, and everything you add stays here.",
               keywords: ["account", "login", "log in", "register", "sign in", "signup"]),
         .init(id: "find-settings", topic: .gettingStarted,
               question: "Where are the settings?",
@@ -224,7 +224,7 @@ struct HelpArticle: Identifiable, Hashable {
         // Privacy
         .init(id: "data-private", topic: .privacy,
               question: "Where is my financial data stored?",
-              answer: "On this iPhone. Pebble has no ads and no tracking, and doesn't log in to your bank. If you make an optional account, only your account details are stored online.",
+              answer: "Only on this iPhone. There's no account and nothing is uploaded. Pebble has no ads and no tracking, and doesn't log in to your bank. To keep a copy elsewhere, export a backup from Export & data.",
               keywords: ["private", "privacy", "safe", "secure", "cloud", "server", "share"]),
         .init(id: "face-id", topic: .privacy,
               question: "Can I lock Pebble with Face ID?",
@@ -234,10 +234,6 @@ struct HelpArticle: Identifiable, Hashable {
               question: "Can I hide my balances when others are around?",
               answer: "Turn on Hide amounts in Privacy & security to show •••• instead of numbers, including in notifications. Hide in app switcher covers Pebble when you switch apps.",
               keywords: ["hide", "privacy", "blur", "shoulder", "app switcher"]),
-        .init(id: "two-factor", topic: .privacy,
-              question: "How do I turn on two-factor authentication?",
-              answer: "If you've made an account, open your avatar › Two-factor authentication and follow the steps with an authenticator app. Save your recovery codes somewhere safe.",
-              keywords: ["2fa", "authenticator", "security", "recovery codes"]),
 
         // Data
         .init(id: "export", topic: .data,
@@ -254,7 +250,7 @@ struct HelpArticle: Identifiable, Hashable {
               keywords: ["dark mode", "colour", "color", "theme", "appearance", "light"]),
         .init(id: "erase", topic: .data,
               question: "How do I delete all my data?",
-              answer: "Open Export & data › Erase all data on this iPhone. This can't be undone, so export a backup first. To delete an online account too, use Delete Account at the top of settings.",
+              answer: "Open Export & data › Erase all data on this iPhone. This can't be undone, so export a backup first.",
               keywords: ["delete", "erase", "reset", "start over", "remove"]),
     ]
 }

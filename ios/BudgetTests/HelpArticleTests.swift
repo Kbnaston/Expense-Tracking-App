@@ -11,7 +11,7 @@ final class HelpArticleTests: XCTestCase {
 
     func testFindsByKeywordsNotInTheQuestion() {
         XCTAssertEqual(topResult("csv"), "export")
-        XCTAssertEqual(topResult("2fa"), "two-factor")
+        XCTAssertEqual(topResult("touch id"), "face-id")
         XCTAssertTrue(HelpArticle.search("deduct").map(\.id).contains("autopay"))
     }
 
