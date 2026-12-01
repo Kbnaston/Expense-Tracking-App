@@ -24,7 +24,7 @@ struct ApplePayGuideView: View {
                     Image(systemName: "wave.3.right.circle.fill")
                         .font(.system(size: 44))
                         .foregroundStyle(Theme.accent)
-                    Text("Every time you pay with Apple Pay, Pebble adds the purchase for you, with the amount, the shop and a category.")
+                    Text("Every time you tap your iPhone or Apple Watch to pay in a shop, Pebble adds the purchase for you, with the amount, the shop and a category.")
                         .font(.subheadline)
                 }
                 .padding(.vertical, 6)
@@ -103,8 +103,9 @@ struct ApplePayGuideView: View {
 
             Section {
                 Label("Pebble learns your categories. Change one once and that shop's next purchase follows.", systemImage: "sparkles")
-                Label("Only Apple Pay taps are caught. Add transfers, cash and income yourself.", systemImage: "info.circle")
-                Label("Nothing added after paying? Check the shortcut's switch is on and Wallet can send notifications (Settings › Notifications › Wallet).", systemImage: "bell.badge")
+                Label("Only in-store taps are caught. Apple Pay inside other apps or on websites, like a ride in a taxi app, doesn't reach Shortcuts, so add those yourself with the + button.", systemImage: "info.circle")
+                Label("Transfers, cash and income also need adding yourself.", systemImage: "banknote")
+                Label("Nothing added after tapping in a shop? Check the shortcut's switch is on, Wallet can send notifications (Settings › Notifications › Wallet) and Wallet can use mobile data. Some banks send the payment to Wallet late, which can make it miss.", systemImage: "bell.badge")
             } header: {
                 Text("Good to know")
             }
