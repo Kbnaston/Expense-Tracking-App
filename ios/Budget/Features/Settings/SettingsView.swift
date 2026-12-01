@@ -87,7 +87,7 @@ struct SettingsView: View {
                 Section {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(Brand.title).font(.body.weight(.semibold))
+                            Text(Brand.name).font(.body.weight(.semibold))
                             Text(Brand.slogan).font(.subheadline).foregroundStyle(.secondary)
                         }
                     } icon: {

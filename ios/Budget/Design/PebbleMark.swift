@@ -41,9 +41,6 @@ struct PebbleShape: Shape {
 enum Brand {
     static let name = "Pebble"
     static let slogan = "Little habits, lasting wealth"
-    /// The full name, as on the App Store and the Home Screen. `slogan` is the App Store
-    /// subtitle and sits under the title in the app.
-    static let title = "Pebble - Expense Tracker"
 }
 
 #Preview {
