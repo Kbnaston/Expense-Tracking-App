@@ -4,14 +4,19 @@ import SwiftUI
 struct OnboardingView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.modelContext) private var context
+    @Environment(AuthService.self) private var auth
     @State private var page = 0
+    @State private var showSignIn = false
     @State private var agreed = false
     @State private var enableLock = false
     @State private var shownDocument: LegalDocument?
 
     /// Existing users only need to accept updated terms.
     private var isReconsent: Bool { settings.hasCompletedOnboarding }
-    private var lastPage: Int { isReconsent ? 0 : 3 }
+    /// The last page offers an account, when this build can reach the server.
+    private var offersAccount: Bool { auth.isBackendConfigured && !auth.isSignedIn }
+    private var legalPageIndex: Int { isReconsent ? 0 : 3 }
+    private var lastPage: Int { isReconsent ? 0 : (offersAccount ? 4 : 3) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,6 +28,7 @@ struct OnboardingView: View {
                     featuresPage.tag(1)
                     securityPage.tag(2)
                     legalPage.tag(3)
+                    if offersAccount { accountPage.tag(4) }
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: isReconsent ? .never : .always))
@@ -36,6 +42,20 @@ struct OnboardingView: View {
                         Text("Continue").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .disabled(page == legalPageIndex && !agreed)
+                } else if page == 4 {
+                    Button {
+                        showSignIn = true
+                    } label: {
+                        Label("Sign in or create an account", systemImage: "person.crop.circle.badge.checkmark")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    Button("Continue without an account") { finish(withSampleData: false) }
+                    Button("Explore with sample data") { finish(withSampleData: true) }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 } else {
                     Button {
                         finish(withSampleData: false)
@@ -56,6 +76,15 @@ struct OnboardingView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.background.ignoresSafeArea())
+        .onChange(of: page) { _, newPage in
+            // The terms must be accepted before moving past them.
+            if newPage > legalPageIndex && !agreed { withAnimation { page = legalPageIndex } }
+        }
+        .onChange(of: auth.isSignedIn) { _, signedIn in
+            // Signed in from the account page: their saved data comes down automatically.
+            if signedIn && agreed && !settings.hasCompletedOnboarding { finish(withSampleData: false) }
+        }
+        .sheet(isPresented: $showSignIn) { SignInView() }
         .sheet(item: $shownDocument) { document in
             NavigationStack {
                 LegalDocumentView(document: document)
@@ -114,8 +143,8 @@ struct OnboardingView: View {
                 Text("Private by design")
                     .font(.largeTitle.bold())
                     .padding(.top, 48)
-                FeatureRow(symbol: "iphone", color: .teal, title: "Your data stays on your iPhone",
-                           text: "Budgets and transactions are stored on this device, not on our servers.")
+                FeatureRow(symbol: "icloud.and.arrow.up.fill", color: .teal, title: "Saved to your account",
+                           text: "Sign in and your data is saved to your account, encrypted, so it's there on your other devices. Prefer not to? It stays on this iPhone.")
                 FeatureRow(symbol: "eye.slash.fill", color: .indigo, title: "No bank logins",
                            text: "Pebble never asks for your bank password and never connects to your bank.")
                 FeatureRow(symbol: "lock.shield.fill", color: .purple, title: "Locked down",
@@ -173,6 +202,33 @@ struct OnboardingView: View {
         }
     }
 
+    private var accountPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Recommended")
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .foregroundStyle(Theme.accent)
+                        .background(Theme.accent.opacity(0.14), in: Capsule())
+                    Text("Keep your data safe")
+                        .font(.largeTitle.bold())
+                }
+                .padding(.top, 48)
+                FeatureRow(symbol: "arrow.triangle.2.circlepath", color: .blue, title: "Use it on all your devices",
+                           text: "Sign in on a new iPhone or iPad and your budgets, transactions and goals are there.")
+                FeatureRow(symbol: "lifepreserver.fill", color: .orange, title: "Never lose your progress",
+                           text: "Lose or replace your phone and nothing is lost. Changes save automatically.")
+                FeatureRow(symbol: "lock.shield.fill", color: .purple, title: "Encrypted and private",
+                           text: "Your data is encrypted on our server and never sold or shared. Delete it any time.")
+                Text("Use your email or Google. You can also sign in later from settings.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 28)
+        }
+    }
+
     // MARK: Actions
 
     private func finish(withSampleData: Bool) {
@@ -185,6 +241,7 @@ struct OnboardingView: View {
             }
             settings.acceptedLegalVersion = LegalDocument.currentVersion
             settings.hasCompletedOnboarding = true
+            CloudSync.shared.scheduleSync(after: 0)
             if !wasReconsent { await NotificationManager.shared.requestAuthorization() }
         }
     }

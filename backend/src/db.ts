@@ -66,6 +66,18 @@ function migrate(db: DB) {
 
   // v3: bank connections (Plaid) were removed. Drop any stored connection data.
   db.exec("DROP TABLE IF EXISTS plaid_items");
+
+  // v4: the user's app data, saved to their account so it follows them to other devices.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_data (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      data_enc TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      size INTEGER NOT NULL,
+      device TEXT,
+      updated_at INTEGER NOT NULL
+    );
+  `);
 }
 
 export function audit(db: DB, userId: string | null, event: string, ip?: string) {

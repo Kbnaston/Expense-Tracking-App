@@ -29,8 +29,8 @@ enum LoginOutcome {
     case needsSecondFactor(mfaToken: String)
 }
 
-/// The optional online account (sign-in, Google, two-factor). Everything in the app
-/// works offline without an account.
+/// The online account (sign-in, Google, two-factor). Recommended, because signed-in users'
+/// data is saved to their account (see CloudSync); everything still works without one.
 @Observable
 @MainActor
 final class AuthService {
@@ -103,6 +103,8 @@ final class AuthService {
         guard TokenStore.save(tokens) else { throw APIError.sessionNotSaved }
         isSignedIn = true
         await refreshProfile()
+        // Bring the account's saved data to this device, or save this device's data to it.
+        Task { await CloudSync.shared.sync() }
     }
 
     func refreshProfile() async {
@@ -127,6 +129,7 @@ final class AuthService {
         TokenStore.clear()
         isSignedIn = false
         profile = nil
+        CloudSync.shared.signedOut()
     }
 
     // MARK: Two-factor
@@ -157,5 +160,6 @@ final class AuthService {
     func deleteAccount(proof: IdentityProof) async throws {
         try await api.send("DELETE", "me", body: try await proofBody(proof))
         clearLocalSession()
+        CloudSync.shared.accountDeleted()
     }
 }

@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { authRouter } from "./auth/routes.js";
 import type { AppContext } from "./context.js";
 import { errorHandler } from "./errors.js";
+import { dataRouter } from "./user/data.js";
 import { userRouter } from "./user/routes.js";
 
 export function createApp(ctx: AppContext) {
@@ -20,6 +21,8 @@ export function createApp(ctx: AppContext) {
     res.json({ ok: true });
   });
 
+  // Saved app data can be larger than other requests, so it has its own body limit.
+  app.use("/me/data", limiter(300), dataRouter(ctx));
   app.use(express.json({ limit: "100kb" }));
   app.use("/auth", limiter(30), authRouter(ctx));
   app.use("/me", limiter(100), userRouter(ctx));

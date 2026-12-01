@@ -4,6 +4,7 @@ import { requireAuth, userIdOf } from "../auth/middleware.js";
 import { confirmIdentity, reauthFields } from "../auth/reauth.js";
 import type { AppContext } from "../context.js";
 import { HttpError } from "../errors.js";
+import { readUserData } from "./data.js";
 
 export function userRouter(ctx: AppContext): Router {
   const r = Router();
@@ -38,7 +39,7 @@ export function userRouter(ctx: AppContext): Router {
       .prepare("SELECT event, ip, created_at FROM audit_log WHERE user_id = ? ORDER BY id DESC LIMIT 500")
       .all(userId);
     res.setHeader("Content-Disposition", 'attachment; filename="account-export.json"');
-    res.json({ exportedAt: new Date().toISOString(), user, activity });
+    res.json({ exportedAt: new Date().toISOString(), user, activity, appData: readUserData(ctx, userId) });
   });
 
   /** Permanent account deletion (required by App Store Guideline 5.1.1(v)). */

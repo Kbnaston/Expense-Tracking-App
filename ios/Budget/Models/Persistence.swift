@@ -11,8 +11,8 @@ enum Persistence {
         GoalContribution.self,
     ])
 
-    /// On-device store. Not synced to iCloud: financial data stays on this iPhone
-    /// (and in the user's encrypted device backups) unless they export it.
+    /// On-device store. Not synced to iCloud. Signed-in users' data is also saved,
+    /// encrypted, to their Pebble account by CloudSync.
     @MainActor static let container: ModelContainer = {
         let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
         do {

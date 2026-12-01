@@ -42,21 +42,31 @@ struct HelpArticle: Identifiable, Hashable {
 
     /// Articles that match every word typed, best match first.
     /// A word in the question counts most, then a keyword, then the answer or topic.
+    /// Rare words count for more than common ones, so "export my data" favours export over everything mentioning data.
     static func search(_ query: String, in articles: [HelpArticle] = all) -> [HelpArticle] {
         let words = normalize(query).split(separator: " ").map(String.init).filter { !stopWords.contains($0) }
         guard !words.isEmpty else { return [] }
 
-        let scored: [(HelpArticle, Int)] = articles.compactMap { article in
-            let question = normalize(article.question)
-            let keywords = normalize(article.keywords.joined(separator: " "))
-            let rest = normalize(article.answer + " " + article.topic.rawValue)
-            var total = 0
+        let texts = articles.map { article in
+            (question: normalize(article.question),
+             keywords: normalize(article.keywords.joined(separator: " ")),
+             rest: normalize(article.answer + " " + article.topic.rawValue))
+        }
+        let rarity: [String: Double] = Dictionary(uniqueKeysWithValues: Set(words).map { word in
+            let found = texts.filter { matchScore(word, $0.question + " " + $0.keywords + " " + $0.rest) > 0 }.count
+            return (word, log(Double(articles.count + 1) / Double(found + 1)) + 1)
+        })
+
+        var scored: [(HelpArticle, Double)] = []
+        for (article, text) in zip(articles, texts) {
+            var total = 0.0
+            var matchedAll = true
             for word in words {
-                let score = matchScore(word, question) * 6 + matchScore(word, keywords) * 4 + matchScore(word, rest)
-                guard score > 0 else { return nil }
-                total += score
+                let score = matchScore(word, text.question) * 6 + matchScore(word, text.keywords) * 4 + matchScore(word, text.rest)
+                guard score > 0 else { matchedAll = false; break }
+                total += Double(score) * (rarity[word] ?? 1)
             }
-            return (article, total)
+            if matchedAll { scored.append((article, total)) }
         }
         return scored.sorted { $0.1 > $1.1 }.map(\.0)
     }
@@ -86,7 +96,7 @@ struct HelpArticle: Identifiable, Hashable {
     // MARK: Content
 
     /// Shown first, before the user searches.
-    static let popularIDs = ["safe-to-spend", "savings-plan", "autopay", "budget-not-changing", "data-private", "add-transaction"]
+    static let popularIDs = ["safe-to-spend", "savings-plan", "other-devices", "autopay", "budget-not-changing", "add-transaction"]
 
     static var popular: [HelpArticle] { popularIDs.compactMap { id in all.first { $0.id == id } } }
 
@@ -101,9 +111,17 @@ struct HelpArticle: Identifiable, Hashable {
               answer: "Yes. Open your avatar on Home › Export & data › Load sample data. It adds example accounts, transactions, bills and goals. They mix in with your own items, so you can erase everything later from the same screen.",
               keywords: ["demo", "example", "test", "explore"]),
         .init(id: "need-account", topic: .gettingStarted,
-              question: "Do I need to sign up?",
-              answer: "No. An account is optional and everything works without one. Your budgets and transactions stay on this iPhone either way.",
-              keywords: ["account", "login", "log in", "register", "sign in", "signup"]),
+              question: "Should I sign in?",
+              answer: "We recommend it. Signed in, your budgets, transactions and goals save to your account automatically, encrypted, so they're on your other devices and safe if you lose your phone. You can use Pebble without an account, but then your data is only on this iPhone. Sign in from your avatar on Home, at the top of settings.",
+              keywords: ["account", "login", "log in", "register", "sign in", "signup", "sign up", "need"]),
+        .init(id: "other-devices", topic: .gettingStarted,
+              question: "How do I use Pebble on another device?",
+              answer: "Sign in on this iPhone first so your data saves to your account. Then install Pebble on the other device and sign in with the same email or Google account. Your data comes down automatically. Changes save a few seconds after you make them and appear on your other devices next time you open Pebble there.",
+              keywords: ["sync", "new phone", "ipad", "transfer", "move", "switch phone", "another device", "devices", "restore", "backup"]),
+        .init(id: "sync-conflict", topic: .gettingStarted,
+              question: "Pebble asked which data to keep. What should I pick?",
+              answer: "That happens when this device and your account both changed since they last saved, for example editing on two phones while one was offline. Choose \"Use my account's data\" to take the latest from your account, or \"Keep this iPhone's data\" to save this phone's version over it. The other version is replaced, so if unsure, export a backup first from Export & data.",
+              keywords: ["conflict", "different", "which data", "keep", "replace", "sync"]),
         .init(id: "find-settings", topic: .gettingStarted,
               question: "Where are the settings?",
               answer: "Tap your avatar at the top of Home. That's where you'll find privacy and security, appearance and theme colour, alerts, currency, export and help.",
@@ -224,7 +242,7 @@ struct HelpArticle: Identifiable, Hashable {
         // Privacy
         .init(id: "data-private", topic: .privacy,
               question: "Where is my financial data stored?",
-              answer: "On this iPhone. Pebble has no ads and no tracking, and doesn't log in to your bank. If you make an optional account, only your account details are stored online.",
+              answer: "On this iPhone, and if you're signed in, a copy is saved to your account, encrypted, so you can use it on other devices. Pebble has no ads and no tracking, never sells your data, and doesn't log in to your bank.",
               keywords: ["private", "privacy", "safe", "secure", "cloud", "server", "share"]),
         .init(id: "face-id", topic: .privacy,
               question: "Can I lock Pebble with Face ID?",
@@ -254,7 +272,7 @@ struct HelpArticle: Identifiable, Hashable {
               keywords: ["dark mode", "colour", "color", "theme", "appearance", "light"]),
         .init(id: "erase", topic: .data,
               question: "How do I delete all my data?",
-              answer: "Open Export & data › Erase all data on this iPhone. This can't be undone, so export a backup first. To delete an online account too, use Delete Account at the top of settings.",
+              answer: "Open Export & data › Erase all data on this iPhone. This can't be undone, so export a backup first. If you're signed in, the erase also saves to your account. To delete your account and everything saved to it, use Delete Account at the top of settings.",
               keywords: ["delete", "erase", "reset", "start over", "remove"]),
     ]
 }

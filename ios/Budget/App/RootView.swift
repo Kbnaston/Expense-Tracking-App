@@ -42,15 +42,36 @@ struct RootView: View {
         .task {
             DefaultData.seedIfNeeded(context)
             AccountStyle.assignMissingColors(context)
-            payDueBills()
+            CloudSync.shared.start()
+            await syncThenPayBills()
         }
         .onChange(of: scenePhase) { _, phase in
             lock.scenePhaseChanged(phase)
-            if phase == .active { payDueBills() }
+            if phase == .active { Task { await syncThenPayBills() } }
             if phase == .background {
                 DataService.clearExports()
+                CloudSync.shared.syncBeforeBackground()
             }
         }
+        .confirmationDialog("Your data is different on another device",
+                            isPresented: Binding(get: { sync.pendingChoice != nil && !lock.isLocked },
+                                                 set: { if !$0 { sync.pendingChoice = nil } }),
+                            titleVisibility: .visible, presenting: sync.pendingChoice) { choice in
+            Button("Use my account's data") { Task { await sync.resolve(choice, useAccount: true) } }
+            Button("Keep this \(UIDevice.current.model)'s data") { Task { await sync.resolve(choice, useAccount: false) } }
+            Button("Decide later", role: .cancel) {}
+        } message: { choice in
+            let when = choice.savedAt.map { " was last saved \($0.formatted(.relative(presentation: .named)))" } ?? " has newer changes"
+            Text("Your account\(when)\(choice.device.map { " from an \($0)" } ?? ""), and this \(UIDevice.current.model) has changes too. Choose which to keep. The other is replaced.")
+        }
+    }
+
+    private var sync: CloudSync { CloudSync.shared }
+
+    /// Gets the latest data from the account first, so bills aren't paid twice on two devices.
+    private func syncThenPayBills() async {
+        if AuthService.shared.isSignedIn { await CloudSync.shared.sync() }
+        payDueBills()
     }
 }
 

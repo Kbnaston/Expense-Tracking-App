@@ -112,7 +112,7 @@ struct SettingsView: View {
                     }
                 }
             } message: {
-                Text("Your data on this iPhone stays. Connected accounts stop updating until you sign in again.")
+                Text("Your data stays on this iPhone, but changes stop saving to your account until you sign in again.")
             }
             .alert("Something went wrong", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -134,6 +134,7 @@ struct SettingsView: View {
                 } label: {
                     Label("Account", systemImage: "person.crop.circle.fill")
                 }
+                SyncStatusRow()
                 NavigationLink { TwoFactorView() } label: {
                     LabeledContent {
                         Text(auth.profile?.mfaEnabled == true ? "On" : "Off")
@@ -143,18 +144,18 @@ struct SettingsView: View {
                 }
                 Button("Sign Out") { confirmSignOut = true }
                 Button("Delete Account", role: .destructive) { showDeleteAccount = true }
-            } else {
-                if auth.isBackendConfigured {
-                    Button { showSignIn = true } label: {
-                        Label("Sign in or create an account", systemImage: "person.crop.circle.badge.plus")
-                    }
-                }
+            } else if auth.isBackendConfigured {
+                SignInPromptCard { showSignIn = true }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
         } header: {
             Text("Account")
         } footer: {
-            if !auth.isSignedIn {
-                Text("An account is optional. Everything works without one, and your budgets and transactions stay on this iPhone.")
+            if auth.isSignedIn {
+                Text("Your data saves to your account automatically, encrypted. Sign in on another device to use it there.")
+            } else if auth.isBackendConfigured {
+                Text("Without an account, your data is only on this iPhone and can't be recovered if it's lost.")
             }
         }
     }
@@ -281,5 +282,92 @@ struct ThemeColorPicker: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// Shown to signed-out users: why an account is worth it, and a button to make one.
+struct SignInPromptCard: View {
+    let action: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "icloud.and.arrow.up.fill")
+                    .font(.title2)
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text("Save your data").font(.headline)
+                        Text("Recommended")
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .foregroundStyle(Theme.accent)
+                            .background(Theme.accent.opacity(0.14), in: Capsule())
+                    }
+                    Text("Sign in to keep your budgets, transactions and goals safe and use them on your other devices.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Button(action: action) {
+                Text("Sign in or create an account").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .glowPanel(Theme.accent, padding: 16)
+    }
+}
+
+/// When the account last saved, with a button to save now.
+struct SyncStatusRow: View {
+    private var sync: CloudSync { CloudSync.shared }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Saved to your account")
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(isProblem ? Theme.warning : .secondary)
+                }
+            } icon: {
+                Image(systemName: symbol)
+                    .foregroundStyle(isProblem ? Theme.warning : Theme.positive)
+            }
+            Spacer()
+            if sync.status == .syncing {
+                ProgressView()
+            } else {
+                Button("Save now") { Task { await sync.sync() } }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+    }
+
+    private var isProblem: Bool {
+        switch sync.status {
+        case .offline, .failed: true
+        default: false
+        }
+    }
+
+    private var symbol: String {
+        isProblem ? "exclamationmark.icloud.fill" : "checkmark.icloud.fill"
+    }
+
+    private var detail: String {
+        switch sync.status {
+        case .syncing: return "Saving…"
+        case .offline: return "Can't reach the server. Changes will save when you're back online."
+        case .failed(let message): return message
+        default:
+            guard let date = sync.lastSavedAt else { return "Not saved yet" }
+            return "Last saved \(date.formatted(.relative(presentation: .named)))"
+        }
     }
 }
