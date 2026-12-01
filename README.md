@@ -1,6 +1,6 @@
 <p align="center"><img src="ios/Budget/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="120" alt="Pebble app icon" style="border-radius: 26px"></p>
 
-<h1 align="center">Pebble - Expense Tracker</h1>
+<h1 align="center">Pebble</h1>
 <p align="center"><em>Little habits, lasting wealth</em></p>
 
 Pebble is a native **SwiftUI** budgeting and expense-tracking app for iPhone, with an optional Node.js backend for accounts, Sign in with Google and two-factor authentication.

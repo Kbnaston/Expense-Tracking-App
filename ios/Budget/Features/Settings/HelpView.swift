@@ -129,7 +129,7 @@ struct HelpView: View {
         } header: {
             Text("Still stuck?")
         } footer: {
-            Text("\(Brand.title) · \(Brand.slogan)\nPebble is not a bank and does not provide financial advice.")
+            Text("\(Brand.name) · \(Brand.slogan)\nPebble is not a bank and does not provide financial advice.")
         }
     }
 
