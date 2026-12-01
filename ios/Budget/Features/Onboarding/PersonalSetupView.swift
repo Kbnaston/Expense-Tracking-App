@@ -217,7 +217,7 @@ struct PersonalSetupView: View {
                     alertToggle("Bill & subscription reminders", "calendar.badge.clock", .blue, $settings.billRemindersEnabled,
                                 "A bill or subscription is due in a couple of days. Arrives at 9 AM.")
                     alertToggle("Money taken out automatically", "arrow.down.circle.fill", .purple, $settings.deductionAlertsEnabled,
-                                "Pebble takes an autopay bill out of an account on its due date, with the new balance.")
+                                "An autopay bill is taken on its due date, or an Apple Pay purchase is added, with the new balance.")
                     alertToggle("Unusual spending", "exclamationmark.triangle.fill", .red, $settings.rapidPurchaseAlertsEnabled,
                                 "You log 3 or more purchases within 10 minutes, or 8 or more in one day.")
             } header: {
