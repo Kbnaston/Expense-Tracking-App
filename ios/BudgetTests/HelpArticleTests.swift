@@ -26,6 +26,11 @@ final class HelpArticleTests: XCTestCase {
         XCTAssertTrue(HelpArticle.search("   ").isEmpty)
     }
 
+    func testApplePayInAppQuestionIsFound() {
+        XCTAssertEqual(topResult("tada"), "apple-pay-in-app")
+        XCTAssertEqual(topResult("apple pay not added"), "apple-pay-in-app")
+    }
+
     func testEveryWordMustMatch() {
         XCTAssertTrue(HelpArticle.search("budget xylophone").isEmpty)
     }

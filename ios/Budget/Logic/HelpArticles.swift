@@ -9,6 +9,7 @@ struct HelpArticle: Identifiable, Hashable {
         case saving = "Saving & goals"
         case bills = "Bills & subscriptions"
         case accounts = "Accounts & transactions"
+        case applePay = "Apple Pay"
         case insights = "Insights"
         case alerts = "Alerts"
         case privacy = "Privacy & security"
@@ -23,6 +24,7 @@ struct HelpArticle: Identifiable, Hashable {
             case .saving: "target"
             case .bills: "calendar.badge.clock"
             case .accounts: "building.columns"
+            case .applePay: "wave.3.right"
             case .insights: "chart.bar.xaxis"
             case .alerts: "bell.badge"
             case .privacy: "lock.shield"
@@ -86,7 +88,7 @@ struct HelpArticle: Identifiable, Hashable {
     // MARK: Content
 
     /// Shown first, before the user searches.
-    static let popularIDs = ["safe-to-spend", "savings-plan", "autopay", "budget-not-changing", "data-private", "add-transaction"]
+    static let popularIDs = ["safe-to-spend", "savings-plan", "apple-pay-in-app", "autopay", "budget-not-changing", "add-transaction"]
 
     static var popular: [HelpArticle] { popularIDs.compactMap { id in all.first { $0.id == id } } }
 
@@ -193,6 +195,36 @@ struct HelpArticle: Identifiable, Hashable {
               answer: "Open All transactions from Home. They're grouped by month; use Jump to month, or the filter button to show one category or type.",
               keywords: ["search", "filter", "history", "past", "month"]),
 
+        // Apple Pay
+        .init(id: "apple-pay-setup", topic: .applePay,
+              question: "How do I make Pebble add Apple Pay purchases automatically?",
+              answer: "Open your avatar › Auto-add Apple Pay, tap Add to Shortcuts, then Add Shortcut. Open the new Pebble: Apple Pay shortcut and turn on the switch at the top. From then on, each time you tap your iPhone or Apple Watch to pay in a shop, Pebble adds the purchase with the amount, shop and a category.",
+              keywords: ["auto add", "auto log", "automatic", "shortcut", "shortcuts", "wallet", "tap to pay", "setup"]),
+        .init(id: "apple-pay-in-app", topic: .applePay,
+              question: "Why wasn't my Apple Pay payment in an app or website added?",
+              answer: "iPhone only tells Shortcuts about Apple Pay when you tap to pay at a card reader in a shop. Paying with Apple Pay inside another app (like a taxi, food delivery or shopping app) or on a website doesn't trigger it, so Pebble never hears about it. Add those with the + button. This is a limit of iOS, not a setting you can change.",
+              keywords: ["in app", "online", "website", "taxi", "tada", "grab", "gojek", "uber", "delivery", "missing", "not added", "not logged", "didnt log"]),
+        .init(id: "apple-pay-missed", topic: .applePay,
+              question: "I tapped to pay in a shop but nothing was added. Why?",
+              answer: "Check that: the Pebble: Apple Pay shortcut's switch is on in Shortcuts; Auto-add purchases is on in Pebble; the card isn't turned off under Your cards; Wallet can send notifications (Settings › Notifications › Wallet) and use mobile data. Some banks send the payment to Wallet late, which can make the automation miss it. In that case add it with the + button.",
+              keywords: ["not working", "missing", "not added", "nothing happened", "tap", "shop", "store"]),
+        .init(id: "apple-pay-cards", topic: .applePay,
+              question: "Can I choose which cards and accounts are used?",
+              answer: "Yes. Each card appears under Your cards in Auto-add Apple Pay after you first pay with it. Turn a card off to ignore its payments, or pick the account its payments go to. Best match picks the account by the card's name or last digits, or uses your main account.",
+              keywords: ["card", "cards", "account", "credit card", "debit card", "which account"]),
+        .init(id: "apple-pay-category", topic: .applePay,
+              question: "How does Pebble pick a category for Apple Pay purchases?",
+              answer: "It recognises common shops and words (like a cafe or supermarket) and learns from you: change a purchase's category once and that shop's next purchase follows.",
+              keywords: ["category", "wrong category", "learn", "categorise", "categorize"]),
+        .init(id: "apple-pay-off", topic: .applePay,
+              question: "How do I stop Apple Pay purchases being added?",
+              answer: "Turn off Auto-add purchases in Auto-add Apple Pay and Pebble ignores them. To remove it completely, open Shortcuts, press and hold Pebble: Apple Pay and tap Delete.",
+              keywords: ["turn off", "disable", "stop", "remove", "pause"]),
+        .init(id: "apple-pay-privacy", topic: .applePay,
+              question: "Does auto-add connect to my bank?",
+              answer: "No. There's no bank login and no server. Wallet passes the amount, shop and card name to Pebble on your iPhone, and nothing leaves the phone.",
+              keywords: ["bank", "login", "privacy", "safe", "secure"]),
+
         // Insights
         .init(id: "insights", topic: .insights,
               question: "What's in the Insights tab?",
@@ -214,7 +246,7 @@ struct HelpArticle: Identifiable, Hashable {
               keywords: ["notification", "notifications", "alert", "push"]),
         .init(id: "deduction-alert", topic: .alerts,
               question: "Can I get told when money is taken out automatically?",
-              answer: "Yes. Turn on \"Money taken out automatically\" in Alerts & reminders. You'll get a notification with the amount and the account's new balance whenever an autopay bill is taken out.",
+              answer: "Yes. Turn on \"Money taken out automatically\" in Alerts & reminders. You'll get a notification with the amount and the account's new balance whenever an autopay bill is taken out or an Apple Pay purchase is added automatically.",
               keywords: ["deduct", "deduction", "autopay", "taken out", "withdrawn"]),
         .init(id: "no-notifications", topic: .alerts,
               question: "Why am I not getting notifications?",
