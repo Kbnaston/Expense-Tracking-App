@@ -61,6 +61,18 @@ struct ApplePayGuideView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(step.0).font(.body.weight(.semibold))
                             Text(.init(step.1)).font(.subheadline).foregroundStyle(.secondary)
+                            // The last step happens in the Shortcuts app, so take them straight there.
+                            if index == steps.count - 1, let url = URL(string: "shortcuts://") {
+                                Button {
+                                    openURL(url)
+                                } label: {
+                                    Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
+                                        .font(.subheadline.weight(.semibold))
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .padding(.top, 4)
+                            }
                         }
                     }
                     .padding(.vertical, 4)
