@@ -1,11 +1,13 @@
 import SwiftData
 import SwiftUI
+import UIKit
+import UserNotifications
 
 /// A few quick questions (name, pay, fixed costs, what they spend on, a goal) so a new
 /// user's budget is personal from the start. Also opened from settings to redo it.
 struct PersonalSetupView: View {
     enum Step: Int, CaseIterable {
-        case name, pay, fixed, spending, goal, plan
+        case name, pay, fixed, spending, goal, alerts, plan
     }
 
     /// True when opened from settings by someone already using the app.
@@ -19,6 +21,7 @@ struct PersonalSetupView: View {
     @State private var answers = PersonalSetup.Answers()
     @State private var loaded = false
     @FocusState private var nameFocused: Bool
+    @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
 
     var body: some View {
         NavigationStack {
@@ -53,6 +56,7 @@ struct PersonalSetupView: View {
         case .fixed: fixedStep
         case .spending: spendingStep
         case .goal: goalStep
+        case .alerts: alertsStep
         case .plan: planStep
         }
     }
@@ -186,6 +190,47 @@ struct PersonalSetupView: View {
         }
     }
 
+    private var alertsStep: some View {
+        @Bindable var settings = settings
+        return Group {
+            question("Want Pebble to give you a heads-up?",
+                     "Notifications are optional. Pick the ones you'd like; you can change them any time in settings.")
+            Section {
+                Toggle(isOn: Binding(get: { notificationsOn }, set: setNotifications)) {
+                    Label("Turn on notifications", systemImage: "bell.badge.fill")
+                        .font(.headline)
+                }
+                if notificationStatus == .denied {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Notifications are turned off for Pebble in iPhone Settings.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.warning)
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            Link("Open iPhone Settings", destination: url).font(.subheadline.weight(.medium))
+                        }
+                    }
+                }
+            }
+            Section {
+                    alertToggle("Budget alerts", "chart.pie.fill", .orange, $settings.budgetAlertsEnabled,
+                                "A category reaches \(Int(settings.budgetWarningThreshold * 100))% of its monthly budget, and if it goes over.")
+                    alertToggle("Bill & subscription reminders", "calendar.badge.clock", .blue, $settings.billRemindersEnabled,
+                                "A bill or subscription is due in a couple of days. Arrives at 9 AM.")
+                    alertToggle("Money taken out automatically", "arrow.down.circle.fill", .purple, $settings.deductionAlertsEnabled,
+                                "Pebble takes an autopay bill out of an account on its due date, with the new balance.")
+                    alertToggle("Unusual spending", "exclamationmark.triangle.fill", .red, $settings.rapidPurchaseAlertsEnabled,
+                                "You log 3 or more purchases within 10 minutes, or 8 or more in one day.")
+            } header: {
+                Text("Notify me when…")
+            } footer: {
+                if !notificationsOn && notificationStatus != .denied {
+                    Text("Turn on notifications above to choose which ones you get.")
+                }
+            }
+        }
+        .task { notificationStatus = await NotificationManager.shared.authorizationStatus() }
+    }
+
     private var planStep: some View {
         let plan = currentPlan
         let budget = plan.budget
@@ -277,6 +322,56 @@ struct PersonalSetupView: View {
         .background(Theme.background)
     }
 
+    private func alertToggle(_ title: String, _ symbol: String, _ color: Color, _ isOn: Binding<Bool>, _ detail: String) -> some View {
+        // Shown off and greyed out until notifications are turned on.
+        Toggle(isOn: Binding(get: { notificationsOn && isOn.wrappedValue }, set: { isOn.wrappedValue = $0 })) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: symbol)
+                    .foregroundStyle(color)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .disabled(!notificationsOn)
+    }
+
+    /// On when iOS allows notifications and at least one kind is switched on. Off until the user says yes.
+    private var notificationsOn: Bool {
+        notificationsAllowed && (settings.budgetAlertsEnabled || settings.billRemindersEnabled
+            || settings.deductionAlertsEnabled || settings.rapidPurchaseAlertsEnabled)
+    }
+
+    private func setNotifications(_ on: Bool) {
+        if on {
+            Task {
+                // Ask iOS straight away, so the answer is clear before the user moves on.
+                _ = await NotificationManager.shared.requestAuthorization()
+                notificationStatus = await NotificationManager.shared.authorizationStatus()
+                guard notificationsAllowed else { return }
+                setAllAlerts(true)
+            }
+        } else {
+            setAllAlerts(false)
+        }
+    }
+
+    private var notificationsAllowed: Bool {
+        [.authorized, .provisional, .ephemeral].contains(notificationStatus)
+    }
+
+    private func setAllAlerts(_ on: Bool) {
+        withAnimation(.snappy) {
+            settings.budgetAlertsEnabled = on
+            settings.billRemindersEnabled = on
+            settings.deductionAlertsEnabled = on
+            settings.rapidPurchaseAlertsEnabled = on
+        }
+    }
+
     private var nextTitle: String {
         switch step {
         case .name: answers.trimmedName.isEmpty ? "Skip" : "Next"
@@ -333,6 +428,10 @@ struct PersonalSetupView: View {
 
     private func finish() {
         PersonalSetup.apply(answers, plan: currentPlan, context: context, settings: settings)
+        // Didn't turn notifications on: keep every kind off, so Pebble doesn't ask again.
+        if !notificationsAllowed { setAllAlerts(false) }
+        // Bill reminders follow the switch chosen above.
+        NotificationManager.shared.rescheduleAll(context: context)
         onFinish()
     }
 }

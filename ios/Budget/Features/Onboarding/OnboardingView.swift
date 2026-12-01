@@ -196,7 +196,12 @@ struct OnboardingView: View {
             }
             settings.acceptedLegalVersion = LegalDocument.currentVersion
             settings.hasCompletedOnboarding = true
-            if !wasReconsent { await NotificationManager.shared.requestAuthorization() }
+            // Ask only if the setup questions were skipped (they ask themselves) and some alerts are on.
+            let anyAlerts = settings.budgetAlertsEnabled || settings.billRemindersEnabled
+                || settings.deductionAlertsEnabled || settings.rapidPurchaseAlertsEnabled
+            if !wasReconsent, anyAlerts, await NotificationManager.shared.authorizationStatus() == .notDetermined {
+                await NotificationManager.shared.requestAuthorization()
+            }
         }
     }
 }

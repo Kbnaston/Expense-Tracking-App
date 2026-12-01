@@ -261,7 +261,7 @@ struct NotificationSettingsView: View {
             Section {
                 Toggle("Unusual spending", isOn: $settings.rapidPurchaseAlertsEnabled)
             } footer: {
-                Text("Alerts you to several purchases in quick succession. This is a helpful nudge, not fraud protection; always contact your bank about charges you don't recognize.")
+                Text("Alerts you when you log 3 or more purchases within 10 minutes, or 8 or more in one day. This is a helpful nudge, not fraud protection; always contact your bank about charges you don't recognize.")
             }
 
             Section {

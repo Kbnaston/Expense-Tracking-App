@@ -101,8 +101,10 @@ enum AlertRules {
         return false
     }
 
-    /// Days on which at least `threshold` purchases were made (for banks that only report the date).
-    static func busyDays(_ dates: [Date], threshold: Int = 6, calendar: Calendar = .current) -> [Date] {
+    /// Days on which at least `threshold` purchases were made (for purchases logged without a time).
+    static let busyDayThreshold = 8
+
+    static func busyDays(_ dates: [Date], threshold: Int = busyDayThreshold, calendar: Calendar = .current) -> [Date] {
         Dictionary(grouping: dates, by: { calendar.startOfDay(for: $0) })
             .filter { $0.value.count >= threshold }
             .keys.sorted()
