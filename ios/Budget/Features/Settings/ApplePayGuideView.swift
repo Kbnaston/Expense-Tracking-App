@@ -13,7 +13,8 @@ struct ApplePayGuideView: View {
 
     private let steps: [(String, String)] = [
         ("Add the shortcut", "Tap the button below, then **Add Shortcut**."),
-        ("Switch it on", "Open the new **Pebble: Apple Pay** shortcut and turn on the switch at the top. That's it."),
+        ("Switch it on", "Open the new **Pebble: Apple Pay** shortcut and turn on the switch at the top."),
+        ("Keep it to one alert", "In Shortcuts, open the **Automation** tab, tap the Pebble automation and turn off **Notify When Run**. Then you only get Pebble's notification, not one from Shortcuts too."),
     ]
 
     var body: some View {

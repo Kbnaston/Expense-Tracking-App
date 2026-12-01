@@ -116,22 +116,17 @@ struct LogApplePayPurchaseIntent: AppIntent {
         Summary("Log \(\.$amount) at \(\.$merchant) paid with \(\.$card)")
     }
 
+    /// Returns no dialog on purpose: Shortcuts would show it as a second pop-up next to
+    /// Pebble's own notification. Pebble's notification is the single confirmation.
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult {
         let context = Persistence.container.mainContext
         let settings = AppSettings.shared
-        switch try ApplePayLogger.record(amount: amount, merchant: merchant, card: card, context: context, settings: settings) {
-        case .duplicate:
-            return .result(dialog: "Already added.")
-        case .paused:
-            return .result(dialog: "Not added. Auto-add is turned off in Pebble.")
-        case .skipped(let card):
-            return .result(dialog: "Not added. \(card) is turned off in Pebble.")
-        case .added(let entry):
+        if case .added(let entry) = try ApplePayLogger.record(
+            amount: amount, merchant: merchant, card: card, context: context, settings: settings) {
             BudgetAlertEngine.evaluate(context: context, newEntries: [entry], settings: settings)
             NotificationManager.shared.notifyApplePay(entry: entry)
-            let where_ = entry.category.map { " in \($0.name)" } ?? ""
-            return .result(dialog: "Added \(settings.format(entry.amount)) at \(entry.merchant)\(where_).")
         }
+        return .result()
     }
 }
