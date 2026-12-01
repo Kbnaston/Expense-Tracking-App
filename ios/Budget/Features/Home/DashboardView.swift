@@ -186,7 +186,7 @@ private struct DashboardContent: View {
             }
             .buttonStyle(.plain)
         }
-        .heroPanel(Theme.accent, strength: 1.7)
+        .glowPanel(Theme.accent)
         .padding(.top, 8)
     }
 
