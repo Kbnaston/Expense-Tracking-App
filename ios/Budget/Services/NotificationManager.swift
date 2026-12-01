@@ -115,6 +115,31 @@ final class NotificationManager {
         deliverNow(identifier: "deduction.\(entry.id.uuidString)", title: title, body: body, thread: "deductions")
     }
 
+    /// Tells the user an Apple Pay purchase was recorded, which budget it went to, and how much
+    /// was taken from which account (or that it still needs an account).
+    func notifyApplePay(entry: LedgerEntry) {
+        guard settings.deductionAlertsEnabled else { return }
+        let code = entry.account?.currencyCode ?? settings.currencyCode
+        let title = settings.hideAmounts
+            ? "Apple Pay at \(entry.merchant) recorded"
+            : "Apple Pay: \(entry.amount.currency(code)) at \(entry.merchant)"
+        var parts: [String] = []
+        if let category = entry.category { parts.append("Added to \(category.name).") }
+        if let account = entry.account {
+            if settings.hideAmounts {
+                parts.append("Taken from \(account.name).")
+            } else {
+                let balance = account.kind.isLiability
+                    ? "\(account.balance.currency(code)) now owed"
+                    : "balance now \(account.balance.currency(code))"
+                parts.append("Taken from \(account.name), \(balance).")
+            }
+        } else {
+            parts.append("No account was taken from. Choose this card's account in Pebble › Auto-add Apple Pay.")
+        }
+        deliverNow(identifier: "applepay.\(entry.id.uuidString)", title: title, body: parts.joined(separator: " "), thread: "deductions")
+    }
+
     private func deliverNow(identifier: String, title: String, body: String, thread: String) {
         let content = UNMutableNotificationContent()
         content.title = title

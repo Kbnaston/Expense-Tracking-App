@@ -59,9 +59,13 @@ enum ApplePayLogger {
 
         let accounts = (try? context.fetch(FetchDescriptor<Account>())) ?? []
         let info = accounts.map { AutoLog.AccountInfo(id: $0.id, name: $0.name, institution: $0.institution, mask: $0.mask) }
-        // The account chosen for this card, then a match by name or digits, then the main account.
+        // The account chosen for this card, then a match by name or digits, then the main account,
+        // then the only everyday account if there's just one.
         let chosen = walletCard?.accountID.flatMap { id in accounts.contains { $0.id == id } ? id : nil }
-        let accountID = chosen ?? AutoLog.matchAccount(card: card, accounts: info) ?? settings.mainAccountID
+        let main = settings.mainAccountID.flatMap { id in accounts.contains { $0.id == id } ? id : nil }
+        let spendable = accounts.filter { $0.kind.isSpendable || $0.kind == .credit }
+        let onlyOne = spendable.count == 1 ? spendable.first?.id : nil
+        let accountID = chosen ?? AutoLog.matchAccount(card: card, accounts: info) ?? main ?? onlyOne
 
         let entry = LedgerEntry(amount: amount, kind: .expense, date: now, merchant: merchant,
                                 note: note, currencyCode: settings.currencyCode)
@@ -125,7 +129,7 @@ struct LogApplePayPurchaseIntent: AppIntent {
             return .result(dialog: "Not added. \(card) is turned off in Pebble.")
         case .added(let entry):
             BudgetAlertEngine.evaluate(context: context, newEntries: [entry], settings: settings)
-            NotificationManager.shared.notifyDeduction(entry: entry, source: "Apple Pay at \(entry.merchant)")
+            NotificationManager.shared.notifyApplePay(entry: entry)
             let where_ = entry.category.map { " in \($0.name)" } ?? ""
             return .result(dialog: "Added \(settings.format(entry.amount)) at \(entry.merchant)\(where_).")
         }

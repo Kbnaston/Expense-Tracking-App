@@ -137,6 +137,19 @@ final class AutoLogTests: XCTestCase {
         XCTAssertEqual(visa.balance, 0)
     }
 
+    func testTakesFromTheOnlyAccountWhenNothingElseMatches() throws {
+        let container = try Persistence.inMemory()
+        let context = container.mainContext
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        let everyday = Account(name: "Everyday", kind: .checking, balance: 100, currencyCode: "USD")
+        context.insert(everyday)
+
+        let outcome = try ApplePayLogger.record(amount: "12.50", merchant: "Grab", card: "Unknown Card", context: context, settings: settings)
+        guard case .added(let entry) = outcome else { return XCTFail("Expected a new entry") }
+        XCTAssertEqual(entry.account?.id, everyday.id)
+        XCTAssertEqual(everyday.balance, Decimal(string: "87.5"))
+    }
+
     func testUnreadableAmountThrows() throws {
         let container = try Persistence.inMemory()
         let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
