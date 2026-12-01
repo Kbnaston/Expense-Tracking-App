@@ -218,7 +218,7 @@ struct NotificationSettingsView: View {
             Section {
                 Toggle("Money taken out automatically", isOn: $settings.deductionAlertsEnabled)
             } footer: {
-                Text("Get a notification whenever Pebble takes money out of an account by itself, like an autopay bill on its due date, with the amount and the new balance.")
+                Text("Get a notification whenever Pebble takes money out of an account by itself, like an autopay bill on its due date or an Apple Pay purchase, with the amount and the new balance.")
             }
         }
         .navigationTitle("Alerts & Reminders")
