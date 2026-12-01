@@ -4,7 +4,7 @@ import UIKit
 
 enum AppTab: Hashable {
     /// `add` is the center + button: it opens Quick Add instead of switching tabs.
-    case home, accounts, add, plan, you
+    case home, accounts, add, plan, insights
 }
 
 /// The three parts of the Plan tab.
@@ -42,13 +42,23 @@ struct RootView: View {
         .task {
             DefaultData.seedIfNeeded(context)
             AccountStyle.assignMissingColors(context)
+            payDueBills()
         }
         .onChange(of: scenePhase) { _, phase in
             lock.scenePhaseChanged(phase)
+            if phase == .active { payDueBills() }
             if phase == .background {
                 DataService.clearExports()
             }
         }
+    }
+}
+
+extension RootView {
+    /// Takes autopay bills that have fallen due out of their accounts.
+    func payDueBills() {
+        let paid = BillAutopay.run(context: context)
+        if !paid.isEmpty { BudgetAlertEngine.evaluate(context: context, newEntries: paid) }
     }
 }
 
@@ -96,9 +106,9 @@ struct MainTabView: View {
             PlanView(section: $planSection)
                 .tabItem { Label("Plan", systemImage: "square.grid.2x2") }
                 .tag(AppTab.plan)
-            SettingsView(isTab: true)
-                .tabItem { Label("You", systemImage: "person") }
-                .tag(AppTab.you)
+            NavigationStack { InsightsView() }
+                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
+                .tag(AppTab.insights)
         }
         .sheet(isPresented: $showQuickAdd) { QuickAddView() }
         .task { await auth.refreshProfile() }

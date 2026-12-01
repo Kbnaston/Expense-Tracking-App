@@ -6,6 +6,7 @@ struct DashboardView: View {
     @Binding var planSection: PlanSection
     @Environment(\.modelContext) private var context
     @State private var month = Date.now
+    @State private var showSettings = false
 
     var body: some View {
         NavigationStack {
@@ -20,13 +21,14 @@ struct DashboardView: View {
             .background(Theme.background)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .sheet(isPresented: $showSettings) { SettingsView() }
     }
 
     private var header: some View {
         HStack {
             MonthPicker(month: $month)
             Spacer()
-            Button { selectedTab = .you } label: {
+            Button { showSettings = true } label: {
                 Image(systemName: "person.crop.circle")
                     .font(.title2)
                     .foregroundStyle(.secondary)
@@ -76,16 +78,19 @@ private struct DashboardContent: View {
 
     /// What's left in everyday budgets, leaving out fixed costs like rent and bills,
     /// so the per-day figure isn't inflated by a payment that hasn't gone out yet.
-    private var everydayLeft: Decimal? {
-        let everyday = categories.filter { category in
+    private var everydayLeft: Decimal? { everyday.map { $0.limit - $0.used } }
+
+    /// Everyday budgets (not rent or bills): their total limit and what's been spent in them.
+    private var everyday: (limit: Decimal, used: Decimal)? {
+        let cats = categories.filter { category in
             !category.isIncome && (category.monthlyLimit ?? 0) > 0 && !DefaultData.fixedCostKeys.contains(category.key ?? "")
         }
-        guard !everyday.isEmpty else { return nil }
-        let ids = Set(everyday.map(\.id))
-        let limit = everyday.compactMap(\.monthlyLimit).reduce(0, +)
+        guard !cats.isEmpty else { return nil }
+        let ids = Set(cats.map(\.id))
+        let limit = cats.compactMap(\.monthlyLimit).reduce(0, +)
         let used = monthEntries.filter { $0.countsTowardBudget && ($0.category.map { ids.contains($0.id) } ?? false) }
             .reduce(Decimal.zero) { $0 + $1.amount }
-        return limit - used
+        return (limit, used)
     }
 
     /// Days left in the month including today.
@@ -113,18 +118,12 @@ private struct DashboardContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            hero
-            HStack(spacing: 12) {
-                NavigationLink { TransactionsView(month: month) } label: { StatTile(title: "Spent", amount: spent) }
-                NavigationLink { TransactionsView(month: month) } label: { StatTile(title: "Income", amount: income, kind: .income) }
-            }
-            .buttonStyle(.plain)
-            budgetCard
+            safeToSpendCard
+            if !accounts.isEmpty { accountStrip }
             if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
             if isCurrentMonth, let plan = goals.first(where: { $0.id == settings.homePlanGoalID }) {
                 SavingsPlanCard(goal: plan)
             }
-            if isCurrentMonth { InsightsCard() }
             SpendingCard(entries: monthEntries, month: month)
             if !upcomingBills.isEmpty { billsSection }
             recentSection
@@ -132,6 +131,127 @@ private struct DashboardContent: View {
     }
 
     // MARK: Sections
+
+    /// Money you can spend now: bank, savings, e-wallet and cash accounts.
+    private var inAccounts: Decimal { accounts.filter(\.kind.isSpendable).reduce(0) { $0 + $1.balance } }
+
+    /// Everyday budget left for the rest of the month, shared over the days left.
+    private var safeToday: Decimal? {
+        guard isCurrentMonth, budgeted > 0 else { return nil }
+        let available = everydayLeft ?? left
+        return max(available, 0) / Decimal(daysLeft)
+    }
+
+    /// The one number up top: what you can spend today, then the month at a glance.
+    private var safeToSpendCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if budgeted > 0 {
+                HStack {
+                    Text(isCurrentMonth ? "Safe to spend today" : "Left to spend")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    let onTrack = left >= 0 && (paceRatio <= 1.1 || !isCurrentMonth)
+                    Text(left < 0 ? "Over budget" : onTrack ? "On track" : "Spending fast")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .foregroundStyle(left < 0 ? Theme.negative : onTrack ? Theme.positive : Theme.warning)
+                        .background((left < 0 ? Theme.negative : onTrack ? Theme.positive : Theme.warning).opacity(0.14), in: Capsule())
+                }
+                MoneyText(amount: safeToday ?? left)
+                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .foregroundStyle(left < 0 ? Theme.negative : Color.primary)
+                    .minimumScaleFactor(0.6).lineLimit(1)
+                let progress = (spent / budgeted).doubleValue
+                ProgressBar(value: progress, tint: Theme.budgetColor(progress: progress, warningAt: settings.budgetWarningThreshold), height: 8)
+                Text(isCurrentMonth
+                     ? "\(settings.format(max(left, 0))) left of \(settings.format(budgeted)) · \(daysLeft) day\(daysLeft == 1 ? "" : "s") to go"
+                     : "\(settings.format(spent)) of \(settings.format(budgeted))")
+                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            } else {
+                Text("In your accounts").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                MoneyText(amount: inAccounts).font(.system(size: 52, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
+                Button {
+                    planSection = .budgets
+                    selectedTab = .plan
+                } label: {
+                    Label("Set monthly budgets to see what's safe to spend", systemImage: "plus")
+                        .font(.subheadline.weight(.medium))
+                }
+            }
+            HStack(spacing: 8) {
+                miniTile("In accounts", inAccounts) { selectedTab = .accounts }
+                NavigationLink { TransactionsView(month: month) } label: { miniTileLabel("Spent", spent) }
+                NavigationLink { TransactionsView(month: month) } label: { miniTileLabel("Income", income, color: Theme.positive) }
+            }
+            .buttonStyle(.plain)
+        }
+        .heroPanel(Theme.accent, strength: 1.7)
+        .padding(.top, 8)
+    }
+
+    /// How far spending is ahead of the calendar: 1 means exactly on pace.
+    /// Uses everyday budgets only, so rent paid on the 1st doesn't count as spending fast.
+    private var paceRatio: Double {
+        let (limit, used) = everyday ?? (budgeted, spent)
+        guard limit > 0 else { return 0 }
+        // Give the first few days some slack: one coffee on day one isn't "fast".
+        let elapsed = max(MonthRange.elapsedFraction(of: interval), 0.1)
+        return (used / limit).doubleValue / elapsed
+    }
+
+    private func miniTile(_ title: String, _ amount: Decimal, action: @escaping () -> Void) -> some View {
+        Button(action: action) { miniTileLabel(title, amount) }
+    }
+
+    private func miniTileLabel(_ title: String, _ amount: Decimal, color: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            MoneyText(amount: amount).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+                .minimumScaleFactor(0.7).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10).padding(.vertical, 9)
+        .background(Theme.card.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(Rectangle())
+    }
+
+    /// Each account as a small card in its own colour; tap for its page.
+    private var accountStrip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                ForEach(orderedAccounts) { account in
+                    NavigationLink { TransactionsView(account: account) } label: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 8) {
+                                AccountBadge(account: account, size: 26)
+                                Text(account.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            }
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                MoneyText(amount: account.balance).font(.headline)
+                                if account.kind.isLiability { Text("owed").font(.caption).foregroundStyle(.secondary) }
+                            }
+                        }
+                        .frame(width: 150, alignment: .leading)
+                        .card(padding: 14, tint: account.color)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    /// Main account first, then money you can spend, then cards and loans.
+    private var orderedAccounts: [Account] {
+        accounts.sorted { a, b in
+            let mainA = a.id == settings.mainAccountID, mainB = b.id == settings.mainAccountID
+            if mainA != mainB { return mainA }
+            if a.kind.isSpendable != b.kind.isSpendable { return a.kind.isSpendable }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
 
     private var hero: some View {
         BalanceCarousel(accounts: accounts, selectedTab: $selectedTab)
