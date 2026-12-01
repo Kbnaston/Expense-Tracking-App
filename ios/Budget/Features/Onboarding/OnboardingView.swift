@@ -82,8 +82,10 @@ struct OnboardingView: View {
             Spacer()
             PebbleMark(size: 110)
             VStack(spacing: 6) {
-                Text(Brand.name)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                Text(Brand.title)
+                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
                 Text(Brand.slogan)
                     .font(.title3.weight(.medium))
                     .foregroundStyle(.secondary)
