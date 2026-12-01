@@ -80,9 +80,10 @@ final class BudgetLogicTests: XCTestCase {
 
     func testBusyDays() {
         let day = date(2026, 5, 1, 12)
-        let busy = Array(repeating: day, count: 6) + [date(2026, 5, 2)]
-        XCTAssertEqual(AlertRules.busyDays(busy, threshold: 6, calendar: utc), [utc.startOfDay(for: day)])
-        XCTAssertTrue(AlertRules.busyDays(Array(repeating: day, count: 5), threshold: 6, calendar: utc).isEmpty)
+        let busy = Array(repeating: day, count: 8) + [date(2026, 5, 2)]
+        XCTAssertEqual(AlertRules.busyDays(busy, calendar: utc), [utc.startOfDay(for: day)])
+        // 7 in a day is no longer enough: the default needs 8.
+        XCTAssertTrue(AlertRules.busyDays(Array(repeating: day, count: 7), calendar: utc).isEmpty)
     }
 
     // MARK: Export

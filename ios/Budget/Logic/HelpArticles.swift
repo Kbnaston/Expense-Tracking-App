@@ -242,7 +242,7 @@ struct HelpArticle: Identifiable, Hashable {
         // Alerts
         .init(id: "alerts-list", topic: .alerts,
               question: "What notifications can Pebble send?",
-              answer: "Budget alerts when you reach a set percentage of a budget or go over it, unusual spending when several purchases happen quickly, bill and subscription reminders, and a notice when money is taken out automatically. Turn each on or off in Alerts & reminders.",
+              answer: "Budget alerts when you reach a set percentage of a budget or go over it, unusual spending when you log 3 or more purchases within 10 minutes or 8 or more in a day, bill and subscription reminders, and a notice when money is taken out automatically. Turn each on or off in Alerts & reminders.",
               keywords: ["notification", "notifications", "alert", "push"]),
         .init(id: "deduction-alert", topic: .alerts,
               question: "Can I get told when money is taken out automatically?",
