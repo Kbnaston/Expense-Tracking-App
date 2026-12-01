@@ -89,7 +89,10 @@ struct SettingsView: View {
 
                 Section {
                     Label {
-                        Text(Brand.fullName).font(.body.weight(.semibold))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Brand.title).font(.body.weight(.semibold))
+                            Text(Brand.slogan).font(.subheadline).foregroundStyle(.secondary)
+                        }
                     } icon: {
                         PebbleMark(size: 28)
                     }
