@@ -7,6 +7,7 @@ struct DashboardView: View {
     @Environment(\.modelContext) private var context
     @State private var month = Date.now
     @State private var showSettings = false
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         NavigationStack {
@@ -25,17 +26,31 @@ struct DashboardView: View {
     }
 
     private var header: some View {
-        HStack {
-            MonthPicker(month: $month)
-            Spacer()
-            Button { showSettings = true } label: {
-                Image(systemName: "person.crop.circle")
-                    .font(.title2)
+        VStack(alignment: .leading, spacing: 2) {
+            if !settings.userName.isEmpty {
+                Text("\(Self.greeting()), \(settings.userName)")
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
-            .accessibilityLabel("You and settings")
+            HStack {
+                MonthPicker(month: $month)
+                Spacer()
+                Button { showSettings = true } label: {
+                    ProfileBadge(size: 34)
+                }
+                .accessibilityLabel("You and settings")
+            }
         }
         .padding(.top, 8)
+    }
+
+    static func greeting(at date: Date = .now) -> String {
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<12: "Good morning"
+        case 12..<18: "Good afternoon"
+        default: "Good evening"
+        }
     }
 }
 

@@ -139,7 +139,9 @@ struct CurrencyField: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(CurrencyInfo.symbol(for: currencyCode)).foregroundStyle(.secondary)
-            TextField(title, value: $value, format: .number.precision(.fractionLength(0...2)))
+            // Empty rather than "0" when there's no amount, so the hint shows and typing doesn't start after a 0.
+            TextField(title, value: Binding<Decimal?>(get: { value == 0 ? nil : value }, set: { value = $0 ?? 0 }),
+                      format: .number.precision(.fractionLength(0...2)))
                 .keyboardType(.decimalPad)
         }
     }
@@ -219,5 +221,26 @@ struct ErrorBanner: View {
             .font(.footnote)
             .foregroundStyle(Theme.negative)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The user's initial in a circle, or a person icon if they haven't given a name.
+struct ProfileBadge: View {
+    var size: CGFloat = 34
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        if let initial = settings.userName.trimmingCharacters(in: .whitespaces).first {
+            Text(String(initial).uppercased())
+                .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(width: size, height: size)
+                .background(Theme.accent, in: Circle())
+        } else {
+            Image(systemName: "person.crop.circle")
+                .font(.system(size: size * 0.8))
+                .foregroundStyle(.secondary)
+                .frame(width: size, height: size)
+        }
     }
 }

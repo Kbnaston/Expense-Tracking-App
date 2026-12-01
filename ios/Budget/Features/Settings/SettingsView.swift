@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AuthService.self) private var auth
     @State private var showSignIn = false
+    @State private var showSetup = false
     @State private var showDeleteAccount = false
     @State private var confirmSignOut = false
     @State private var errorMessage: String?
@@ -106,6 +107,7 @@ struct SettingsView: View {
                 }
             }
             .sheet(isPresented: $showSignIn) { SignInView() }
+            .sheet(isPresented: $showSetup) { PersonalSetupView(isEditing: true) { showSetup = false } }
             .sheet(isPresented: $showDeleteAccount) { DeleteAccountView() }
             .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button("Sign Out", role: .destructive) { Task { await auth.signOut() } }
@@ -130,6 +132,30 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var accountSection: some View {
+        Section {
+            Button { showSetup = true } label: {
+                HStack(spacing: 12) {
+                    ProfileBadge(size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(settings.userName.isEmpty ? "Tell Pebble about you" : settings.userName)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Text("Name, pay, fixed costs and goals")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } header: {
+            Text("You")
+        } footer: {
+            Text("Answer the setup questions again and Pebble updates your budgets to match.")
+        }
+
         if AuthService.accountsEnabled {
             onlineAccountSection
         } else {

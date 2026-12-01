@@ -29,6 +29,7 @@ final class AppSettings {
         static let walletCards = "settings.walletCards"
         static let applePayEnabled = "settings.applePayEnabled"
         static let monthlyIncome = "settings.monthlyIncome"
+        static let userName = "settings.userName"
     }
 
     private let defaults: UserDefaults
@@ -62,6 +63,8 @@ final class AppSettings {
     var applePayEnabled: Bool { didSet { defaults.set(applePayEnabled, forKey: Key.applePayEnabled) } }
     /// Apple Pay cards Pebble has seen, with whether to record them and which account they belong to.
     var walletCards: [WalletCard] { didSet { defaults.set(try? JSONEncoder().encode(walletCards), forKey: Key.walletCards) } }
+    /// What the user asked to be called, from the setup questions. Empty if they skipped it.
+    var userName: String { didSet { defaults.set(userName, forKey: Key.userName) } }
     /// Take-home pay per month, as the user last entered it (e.g. in the savings coach).
     var monthlyIncome: Decimal? {
         didSet { defaults.set(monthlyIncome.map { "\($0)" }, forKey: Key.monthlyIncome) }
@@ -89,6 +92,7 @@ final class AppSettings {
         applePayEnabled = defaults.object(forKey: Key.applePayEnabled) as? Bool ?? true
         walletCards = defaults.data(forKey: Key.walletCards).flatMap { try? JSONDecoder().decode([WalletCard].self, from: $0) } ?? []
         monthlyIncome = defaults.string(forKey: Key.monthlyIncome).flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
+        userName = defaults.string(forKey: Key.userName) ?? ""
     }
 
     /// Forgets month-based tips hidden in earlier months, so the list doesn't grow forever.

@@ -8,12 +8,23 @@ struct OnboardingView: View {
     @State private var agreed = false
     @State private var enableLock = false
     @State private var shownDocument: LegalDocument?
+    /// New users answer a few questions after accepting the terms.
+    @State private var showSetup = false
 
     /// Existing users only need to accept updated terms.
     private var isReconsent: Bool { settings.hasCompletedOnboarding }
     private var lastPage: Int { isReconsent ? 0 : 3 }
 
     var body: some View {
+        if showSetup {
+            PersonalSetupView { finish(withSampleData: false) }
+                .transition(.move(edge: .trailing))
+        } else {
+            introPages
+        }
+    }
+
+    private var introPages: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
                 if isReconsent {
@@ -38,7 +49,7 @@ struct OnboardingView: View {
                     .buttonStyle(.borderedProminent)
                 } else {
                     Button {
-                        finish(withSampleData: false)
+                        if isReconsent { finish(withSampleData: false) } else { withAnimation(.snappy) { showSetup = true } }
                     } label: {
                         Text(isReconsent ? "Accept and Continue" : "Get Started").frame(maxWidth: .infinity)
                     }
