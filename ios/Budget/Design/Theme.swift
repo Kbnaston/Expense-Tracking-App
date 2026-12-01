@@ -11,6 +11,26 @@ enum Theme {
     @MainActor static var accent: Color { AppSettings.shared.accentTheme.color }
     @MainActor static var accentSoft: Color { AppSettings.shared.accentTheme.softColor }
 
+    /// A rich panel in the theme colour, for the top of Home.
+    @MainActor static var heroBackground: some View { heroBackground(accent) }
+
+    /// A rich panel in any colour, e.g. an account's own colour.
+    static func heroBackground(_ color: Color) -> some View {
+        ZStack {
+            color
+            // Deepen toward the bottom-right and add two soft circles, so the panel has some depth.
+            LinearGradient(colors: [.white.opacity(0.12), .black.opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            GeometryReader { proxy in
+                Circle().fill(.white.opacity(0.10))
+                    .frame(width: proxy.size.width * 0.7)
+                    .offset(x: proxy.size.width * 0.55, y: -proxy.size.width * 0.35)
+                Circle().fill(.white.opacity(0.06))
+                    .frame(width: proxy.size.width * 0.5)
+                    .offset(x: proxy.size.width * 0.72, y: proxy.size.height * 0.45)
+            }
+        }
+    }
+
     static let positive = Color(light: 0x3B6D11, dark: 0x97C459)
     static let warning = Color(light: 0xBA7517, dark: 0xEF9F27)
     static let warningSoft = Color(light: 0xFAEEDA, dark: 0x3A2A10)
@@ -64,20 +84,56 @@ private extension UIColor {
 
 struct CardModifier: ViewModifier {
     var padding: CGFloat = 16
+    /// Optional colour: a soft wash from the top and a coloured border.
+    var tint: Color? = nil
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .background {
+                ZStack {
+                    shape.fill(Theme.card)
+                    if let tint {
+                        shape.fill(LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.08)],
+                                                  startPoint: .top, endPoint: .bottom))
+                    }
+                }
+            }
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                    .strokeBorder(Theme.hairline, lineWidth: 0.5)
+                shape.strokeBorder(tint.map { $0.opacity(0.5) } ?? Theme.hairline, lineWidth: tint == nil ? 0.5 : 1)
             }
     }
 }
 
+/// The main card at the top of a page: the same tinted style as the other cards,
+/// with a slightly stronger wash and border so it stands out.
+struct HeroPanelModifier: ViewModifier {
+    let color: Color
+    var padding: CGFloat = 20
+    var shadow = true
+    /// 1 is the usual strength; higher makes the colour bolder (used on Home).
+    var strength: Double = 1
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    shape.fill(Theme.card)
+                    shape.fill(LinearGradient(colors: [color.opacity(0.30 * strength), color.opacity(0.12 * strength)], startPoint: .top, endPoint: .bottom))
+                }
+            }
+            .overlay { shape.strokeBorder(color.opacity(min(0.6 * strength, 1)), lineWidth: strength > 1 ? 1.5 : 1) }
+    }
+}
+
 extension View {
-    func card(padding: CGFloat = 16) -> some View { modifier(CardModifier(padding: padding)) }
+    func card(padding: CGFloat = 16, tint: Color? = nil) -> some View { modifier(CardModifier(padding: padding, tint: tint)) }
+    func heroPanel(_ color: Color, padding: CGFloat = 20, shadow: Bool = true, strength: Double = 1) -> some View {
+        modifier(HeroPanelModifier(color: color, padding: padding, shadow: shadow, strength: strength))
+    }
 
     /// Warm canvas behind lists and forms instead of the system grey.
     func themedListBackground() -> some View {

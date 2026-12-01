@@ -49,7 +49,7 @@ struct ReviewCard: View {
                     }
                 }
             }
-            .card(padding: 16)
+            .card(padding: 16, tint: Theme.accent)
         }
     }
 

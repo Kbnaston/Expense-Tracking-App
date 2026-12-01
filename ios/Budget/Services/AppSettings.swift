@@ -19,6 +19,7 @@ final class AppSettings {
         static let warningThreshold = "settings.warningThreshold"
         static let rapidAlerts = "settings.rapidPurchaseAlerts"
         static let billReminders = "settings.billReminders"
+        static let deductionAlerts = "settings.deductionAlerts"
         static let currency = "settings.currency"
         static let appearance = "settings.appearance"
         static let mainAccount = "settings.mainAccount"
@@ -27,6 +28,7 @@ final class AppSettings {
         static let accentTheme = "settings.accentTheme"
         static let walletCards = "settings.walletCards"
         static let applePayEnabled = "settings.applePayEnabled"
+        static let monthlyIncome = "settings.monthlyIncome"
     }
 
     private let defaults: UserDefaults
@@ -44,6 +46,8 @@ final class AppSettings {
     var budgetWarningThreshold: Double { didSet { defaults.set(budgetWarningThreshold, forKey: Key.warningThreshold) } }
     var rapidPurchaseAlertsEnabled: Bool { didSet { defaults.set(rapidPurchaseAlertsEnabled, forKey: Key.rapidAlerts) } }
     var billRemindersEnabled: Bool { didSet { defaults.set(billRemindersEnabled, forKey: Key.billReminders) } }
+    /// Tell the user whenever Pebble takes money out of an account by itself (autopay bills, Apple Pay).
+    var deductionAlertsEnabled: Bool { didSet { defaults.set(deductionAlertsEnabled, forKey: Key.deductionAlerts) } }
     var currencyCode: String { didSet { defaults.set(currencyCode, forKey: Key.currency) } }
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
     /// The app's accent colour, chosen in Settings.
@@ -58,6 +62,10 @@ final class AppSettings {
     var applePayEnabled: Bool { didSet { defaults.set(applePayEnabled, forKey: Key.applePayEnabled) } }
     /// Apple Pay cards Pebble has seen, with whether to record them and which account they belong to.
     var walletCards: [WalletCard] { didSet { defaults.set(try? JSONEncoder().encode(walletCards), forKey: Key.walletCards) } }
+    /// Take-home pay per month, as the user last entered it (e.g. in the savings coach).
+    var monthlyIncome: Decimal? {
+        didSet { defaults.set(monthlyIncome.map { "\($0)" }, forKey: Key.monthlyIncome) }
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -71,6 +79,7 @@ final class AppSettings {
         budgetWarningThreshold = defaults.object(forKey: Key.warningThreshold) as? Double ?? 0.8
         rapidPurchaseAlertsEnabled = defaults.object(forKey: Key.rapidAlerts) as? Bool ?? true
         billRemindersEnabled = defaults.object(forKey: Key.billReminders) as? Bool ?? true
+        deductionAlertsEnabled = defaults.object(forKey: Key.deductionAlerts) as? Bool ?? true
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
         accentTheme = AccentTheme(rawValue: defaults.string(forKey: Key.accentTheme) ?? "") ?? .coral
@@ -79,6 +88,7 @@ final class AppSettings {
         homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))
         applePayEnabled = defaults.object(forKey: Key.applePayEnabled) as? Bool ?? true
         walletCards = defaults.data(forKey: Key.walletCards).flatMap { try? JSONDecoder().decode([WalletCard].self, from: $0) } ?? []
+        monthlyIncome = defaults.string(forKey: Key.monthlyIncome).flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
     }
 
     /// Forgets month-based tips hidden in earlier months, so the list doesn't grow forever.

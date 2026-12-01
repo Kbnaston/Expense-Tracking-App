@@ -192,3 +192,12 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(found.map(\.kind), [.slowDown])
     }
 }
+
+final class PaceProjectionTests: XCTestCase {
+    func testRentPaidOnTheFirstIsNotProjected() {
+        // Day 1-ish: rent of 1,650 paid, 2,450 income. Old maths projected rent over the month.
+        XCTAssertNil(Insights.projectedLeftover(incomeSoFar: 2450, spentSoFar: 1650, fixedSoFar: 1650, elapsedFraction: 0.03))
+        // Halfway: rent counts once, everyday 600 doubles to 1,200.
+        XCTAssertEqual(Insights.projectedLeftover(incomeSoFar: 4900, spentSoFar: 2250, fixedSoFar: 1650, elapsedFraction: 0.5), 2050)
+    }
+}

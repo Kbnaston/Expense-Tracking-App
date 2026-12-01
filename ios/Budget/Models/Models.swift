@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 
 // MARK: - Enums (stored as raw strings so SwiftData predicates stay simple)
 
@@ -75,9 +76,15 @@ final class Account {
     /// Last digits of the card or account number, shown as "••1234". Optional.
     var mask: String?
     var createdAt: Date
+    /// The account's own colour, chosen by the user. Nil picks one from the palette.
+    var colorHex: String?
 
     @Relationship(deleteRule: .cascade, inverse: \LedgerEntry.account)
     var entries: [LedgerEntry] = []
+
+    /// Bills set to be taken from this account automatically on their due date.
+    @Relationship(deleteRule: .nullify, inverse: \Bill.payFrom)
+    var autopayBills: [Bill] = []
 
     init(name: String, kind: AccountKind, balance: Decimal = 0, currencyCode: String, institution: String? = nil) {
         self.id = UUID()
@@ -96,6 +103,12 @@ final class Account {
 
     /// Positive for assets, negative for debts.
     var netValue: Decimal { kind.isLiability ? -balance : balance }
+
+    /// The colour this account is shown in: the user's choice, or a steady pick from the palette.
+    var color: Color { Color(hex: colorHex ?? AccountStyle.defaultHex(for: id)) }
+
+    /// Up to two letters from the bank (or account) name, for its badge: "DBS", "OCBC" → "OC", "Chase" → "C".
+    var monogram: String { AccountStyle.monogram(institution: institution, name: name) }
 
     var displayName: String {
         if let mask, !mask.isEmpty { return "\(name) ••\(mask)" }
@@ -198,6 +211,8 @@ final class Bill {
     var createdAt: Date
 
     var category: BudgetCategory?
+    /// With autopay on, the account Pebble takes the money from on each due date.
+    var payFrom: Account?
 
     init(name: String, amount: Decimal, nextDueDate: Date, frequency: BillFrequency, isSubscription: Bool = false, isAutoPay: Bool = false, remindDaysBefore: Int = 2, note: String = "") {
         self.id = UUID()
@@ -231,6 +246,8 @@ final class SavingsGoal {
     /// No longer used (goals can't be archived). Kept so existing data still opens.
     var isArchived: Bool
     var createdAt: Date
+    /// The step-by-step savings plan made for this goal, if any (JSON of StoredSavingsPlan).
+    var planData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \GoalContribution.goal)
     var contributions: [GoalContribution] = []
@@ -247,6 +264,11 @@ final class SavingsGoal {
     }
 
     var saved: Decimal { contributions.reduce(Decimal.zero) { $0 + $1.amount } }
+
+    var plan: StoredSavingsPlan? {
+        get { planData.flatMap { try? JSONDecoder().decode(StoredSavingsPlan.self, from: $0) } }
+        set { planData = newValue.flatMap { try? JSONEncoder().encode($0) } }
+    }
     var progress: Double { GoalMath.progress(saved: saved, target: target) }
     var isComplete: Bool { saved >= target }
 }
