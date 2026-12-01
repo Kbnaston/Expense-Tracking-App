@@ -41,6 +41,9 @@ struct PebbleShape: Shape {
 enum Brand {
     static let name = "Pebble"
     static let slogan = "Little habits, lasting wealth"
+    /// The app's full name with its tagline. The Home Screen and App Store name stay "Pebble"
+    /// (they have length limits); the tagline is the App Store subtitle.
+    static let fullName = "Pebble: little habits, lasting wealth"
 }
 
 #Preview {

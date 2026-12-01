@@ -85,6 +85,11 @@ struct SettingsView: View {
                 LegalLinksSection()
 
                 Section {
+                    Label {
+                        Text(Brand.fullName).font(.body.weight(.semibold))
+                    } icon: {
+                        PebbleMark(size: 28)
+                    }
                     LabeledContent("Version", value: AppInfo.version)
                     if let url = URL(string: "mailto:\(AppInfo.supportEmail)") {
                         Link(destination: url) { Label("Contact support", systemImage: "envelope") }
