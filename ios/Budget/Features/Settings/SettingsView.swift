@@ -76,6 +76,14 @@ struct SettingsView: View {
                     Text("Preferences")
                 }
 
+                Section {
+                    NavigationLink { HelpView() } label: {
+                        Label("Help & FAQ", systemImage: "questionmark.circle.fill")
+                    }
+                } header: {
+                    Text("Help")
+                }
+
                 LegalLinksSection()
 
                 Section {

@@ -129,7 +129,38 @@ struct HeroPanelModifier: ViewModifier {
     }
 }
 
+/// A light, airy panel for Home's top card: a see-through wash of the colour that fades
+/// across the card, a soft glow in the top corner, a fine border and a gentle coloured shadow.
+struct GlowPanelModifier: ViewModifier {
+    let color: Color
+    var padding: CGFloat = 20
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius + 6, style: .continuous)
+        let dark = scheme == .dark
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    shape.fill(Theme.card)
+                    shape.fill(LinearGradient(colors: [color.opacity(dark ? 0.26 : 0.17), color.opacity(dark ? 0.06 : 0.03)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                    shape.fill(RadialGradient(colors: [color.opacity(dark ? 0.30 : 0.22), .clear],
+                                              center: .topTrailing, startRadius: 0, endRadius: 240))
+                }
+            }
+            .overlay { shape.strokeBorder(color.opacity(dark ? 0.45 : 0.28), lineWidth: 1) }
+            .shadow(color: color.opacity(dark ? 0 : 0.16), radius: 18, y: 8)
+    }
+}
+
 extension View {
+    func glowPanel(_ color: Color, padding: CGFloat = 20) -> some View {
+        modifier(GlowPanelModifier(color: color, padding: padding))
+    }
+
     func card(padding: CGFloat = 16, tint: Color? = nil) -> some View { modifier(CardModifier(padding: padding, tint: tint)) }
     func heroPanel(_ color: Color, padding: CGFloat = 20, shadow: Bool = true, strength: Double = 1) -> some View {
         modifier(HeroPanelModifier(color: color, padding: padding, shadow: shadow, strength: strength))
