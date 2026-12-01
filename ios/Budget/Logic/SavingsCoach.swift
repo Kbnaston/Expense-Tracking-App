@@ -361,11 +361,24 @@ extension SavingsCoach {
         }
         budget.lines = wanted.compactMap { id, amount in
             // To the cent first, so 99.999… (from dividing) doesn't round down to 95.
-            let cap = SavingsPlanner.cents(amount * (essentials.contains(id) ? essentialScale : extrasScale)).rounded5Down
-            return cap >= 5 ? BudgetLine(categoryID: id, cap: cap, usual: everyday[id] ?? amount) : nil
+            let cap = SavingsPlanner.cents(amount * (essentials.contains(id) ? essentialScale : extrasScale)).tidyDown
+            return cap >= 1 ? BudgetLine(categoryID: id, cap: cap, usual: everyday[id] ?? amount) : nil
         }
         .sorted { $0.cap > $1.cap }
         return budget
+    }
+
+    /// Typical shares of everyday spending, used to split the money when there's no spending history yet.
+    static let typicalShares: [String: Decimal] = [
+        "groceries": 24, "dining": 18, "transport": 14, "shopping": 10, "entertainment": 7,
+        "health": 6, "personal": 5, "other": 4,
+    ]
+
+    /// Shares `amount` between categories in proportion to `weights`, rounded down to fives.
+    static func split(_ amount: Decimal, weights: [UUID: Decimal]) -> [UUID: Decimal] {
+        let total = weights.values.reduce(0, +)
+        guard amount > 0, total > 0 else { return [:] }
+        return weights.mapValues { SavingsPlanner.cents(amount * $0 / total) }
     }
 
     /// Everyday categories trimmed last when money is tight.
@@ -375,6 +388,8 @@ extension SavingsCoach {
 private extension Decimal {
     /// Rounded down to a multiple of 5, so limits are easy to remember and never add up to more than there is.
     var rounded5Down: Decimal { SavingsPlanner.roundDown(self / 5) * 5 }
+    /// Fives for amounts of 100 or more, whole dollars below that, so small budgets aren't rounded away.
+    var tidyDown: Decimal { self >= 100 ? rounded5Down : SavingsPlanner.roundDown(self) }
 }
 
 /// The plan saved with a goal: the steps (with their ticks) and what it was based on.

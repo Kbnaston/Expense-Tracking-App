@@ -24,13 +24,44 @@ struct SavingsCoachView: View {
     @State private var deadline = Calendar.current.date(byAdding: .month, value: 12, to: .now) ?? .now
     @State private var frequency = SavingsCoach.PayFrequency.monthly
     @State private var pace = SavingsCoach.Pace.steady
-    @State private var chosen: Set<UUID> = []
+    /// How the user sees each everyday category: essential, can cut, or not spent on.
+    @State private var roles: [UUID: SpendRole] = [:]
+
+    enum SpendRole: String, CaseIterable, Identifiable {
+        case essential, cut, none
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .essential: "Essential"
+            case .cut: "Can cut"
+            case .none: "Don't use"
+            }
+        }
+    }
+
+    /// Categories the user said they can cut back on.
+    private var chosen: Set<UUID> { Set(roles.filter { $0.value == .cut }.keys) }
     @State private var adjustBudgets = true
     /// Take-home pay per month, filled in from recorded income when there is some.
     @State private var income: Decimal = 0
     @State private var incomeWasFilled = false
     @State private var showOnHome = true
     @State private var prefilled = false
+    @State private var outcome: BudgetOutcome?
+    /// Goals made after this (i.e. the one this screen just saved) aren't "other" goals.
+    @State private var openedAt = Date.now
+
+    /// What happened to the user's budgets when they tapped Start.
+    private enum BudgetOutcome: Identifiable {
+        case updated(count: Int)
+        case skipped(reason: String)
+        var id: String {
+            switch self {
+            case .updated(let count): "updated-\(count)"
+            case .skipped(let reason): "skipped-\(reason)"
+            }
+        }
+    }
 
     /// Categories never offered as cuts: costs that can't easily shrink.
     private static let protectedKeys: Set = ["housing", "utilities", "insurance", "debt"]
@@ -47,9 +78,26 @@ struct SavingsCoachView: View {
     /// The last three full months, one array each.
     private var history: [[Insights.Txn]] {
         let txns = entries.map(Insights.Txn.init)
-        return MonthRange.trailing(4, from: .now).dropLast().map { range in
+        let full = MonthRange.trailing(4, from: .now).dropLast().map { range in
             txns.filter { $0.date >= range.start && $0.date < range.end }
         }
+        guard full.allSatisfy(\.isEmpty) else { return Array(full) }
+        // Nothing in earlier months yet: use this month so far rather than nothing.
+        let current = MonthRange.interval(containing: .now)
+        return [txns.filter { $0.date >= current.start && $0.date < current.end }]
+    }
+
+    /// True when the numbers come from this month only, because there's no earlier history.
+    private var usesThisMonthOnly: Bool {
+        let txns = entries.map(Insights.Txn.init)
+        let start = MonthRange.trailing(4, from: .now).first?.start ?? .distantPast
+        let current = MonthRange.interval(containing: .now).start
+        return !txns.contains { $0.date >= start && $0.date < current }
+    }
+
+    /// True when Pebble had no spending to go on and used typical proportions instead.
+    private var usesTypicalSplit: Bool {
+        usualByCategory.filter { id, _ in categories.contains { $0.id == id && !$0.isIncome && !Self.protectedKeys.contains($0.key ?? "") } }.isEmpty
     }
 
     private var usualByCategory: [UUID: Decimal] {
@@ -59,13 +107,15 @@ struct SavingsCoachView: View {
         return Insights.totalsByCategory(counted).mapValues { $0 / Decimal(active.count) }
     }
 
-    /// Everyday categories the user could spend less on, biggest spend first.
-    private var cutCandidates: [BudgetCategory] {
+    /// Every everyday category (not rent, bills or loans), biggest usual spend first.
+    private var everydayCategories: [BudgetCategory] {
         let usual = usualByCategory
         return categories
             .filter { !$0.isIncome && !Self.protectedKeys.contains($0.key ?? "") }
-            .filter { usual.isEmpty ? SavingsPlanner.flexibleCategoryKeys.contains($0.key ?? "") : (usual[$0.id] ?? 0) > 0 }
-            .sorted { (usual[$0.id] ?? 0) > (usual[$1.id] ?? 0) }
+            .sorted { a, b in
+                let (ua, ub) = (usual[a.id] ?? 0, usual[b.id] ?? 0)
+                return ua != ub ? ua > ub : a.sortOrder < b.sortOrder
+            }
     }
 
     private var payday: Int? {
@@ -98,11 +148,27 @@ struct SavingsCoachView: View {
             fixed += max(fromBills, usual[category.id] ?? 0)
         }
         let needs = [SavingsCoach.GoalNeed(name: goalName, monthly: plan.monthly, isNew: true)] + otherGoalNeeds
-        let everyday = usual.filter { id, _ in
-            categories.contains { $0.id == id && !$0.isIncome && !Self.protectedKeys.contains($0.key ?? "") }
+        // Only the categories the user said they spend on (essential or can cut).
+        let spentOn = everydayCategories.filter { (roles[$0.id] ?? .none) != .none }
+        let room = plan.basis.usualIncome - SavingsPlanner.roundUp(fixed) - needs.reduce(0) { $0 + $1.monthly }
+        var everyday: [UUID: Decimal] = [:]
+        let typicalWeight: (BudgetCategory) -> Decimal = { SavingsCoach.typicalShares[$0.key ?? ""] ?? 4 }
+        if spentOn.allSatisfy({ (usual[$0.id] ?? 0) == 0 }) {
+            // No spending recorded for them yet: share what's left using typical proportions.
+            everyday = SavingsCoach.split(room, weights: Dictionary(uniqueKeysWithValues: spentOn.map { ($0.id, typicalWeight($0)) }))
+        } else {
+            let typicalTotal = spentOn.reduce(Decimal.zero) { $0 + typicalWeight($1) }
+            for category in spentOn {
+                if let amount = usual[category.id], amount > 0 {
+                    everyday[category.id] = amount
+                } else if room > 0, typicalTotal > 0 {
+                    // Said they spend on it but nothing recorded yet: a typical share as a starting point.
+                    everyday[category.id] = SavingsPlanner.cents(room * typicalWeight(category) / typicalTotal / 2)
+                }
+            }
         }
         let targets = Dictionary(uniqueKeysWithValues: plan.basis.cuts.map { ($0.categoryID, SavingsPlanner.budget(for: $0)) })
-        let essentials = Set(categories.filter { SavingsCoach.essentialKeys.contains($0.key ?? "") }.map(\.id))
+        let essentials = Set(roles.filter { $0.value == .essential }.keys)
         let days = Calendar.current.range(of: .day, in: .month, for: .now)?.count ?? 30
         return SavingsCoach.wholeBudget(income: plan.basis.usualIncome, fixed: SavingsPlanner.roundUp(fixed), goals: needs,
                                         everyday: everyday, targets: targets, essentials: essentials, daysInMonth: days)
@@ -110,7 +176,7 @@ struct SavingsCoachView: View {
 
     /// What each of the user's other unfinished, dated goals needs per month.
     private var otherGoalNeeds: [SavingsCoach.GoalNeed] {
-        goals.sorted { $0.createdAt < $1.createdAt }.filter { !$0.isComplete }.compactMap { goal in
+        goals.sorted { $0.createdAt < $1.createdAt }.filter { !$0.isComplete && $0.createdAt < openedAt }.compactMap { goal in
             guard let monthly = GoalMath.monthlyNeeded(target: goal.target, saved: goal.saved, deadline: goal.targetDate),
                   monthly > 0 else { return nil }
             return .init(name: goal.name, monthly: SavingsPlanner.roundUp(monthly))
@@ -168,6 +234,18 @@ struct SavingsCoachView: View {
                 }
             }
             .onAppear(perform: prefill)
+            .alert(item: $outcome) { outcome in
+                switch outcome {
+                case .updated(let count):
+                    return Alert(title: Text("Plan started"),
+                                 message: Text("\(count) monthly budget\(count == 1 ? " was" : "s were") updated. See them in Plan › Budgets."),
+                                 dismissButton: .default(Text("OK")) { dismiss() })
+                case .skipped(let reason):
+                    return Alert(title: Text("Budgets not changed"), message: Text(reason),
+                                 primaryButton: .default(Text("Go back")),
+                                 secondaryButton: .default(Text("Start anyway")) { saveGoal(); dismiss() })
+                }
+            }
         }
     }
 
@@ -269,7 +347,7 @@ struct SavingsCoachView: View {
                     LabeledContent("Pay usually arrives", value: "around the \(SavingsCoach.ordinal(payday))")
                 }
             } header: {
-                Text("From your last 3 months")
+                Text(usesThisMonthOnly ? "From this month so far" : "From your last 3 months")
             } footer: {
                 Text("Pebble uses this to check your plan fits.")
             }
@@ -277,13 +355,11 @@ struct SavingsCoachView: View {
     }
 
     @ViewBuilder private var cutsStep: some View {
-        question("Where could you spend a little less?", "Pick what you'd be happy to cut back on. Rent, bills and loans are never touched.")
+        question("What do you spend on each month?",
+                 "Mark each one. Pebble keeps your essentials, trims what you can cut, and gives no budget to anything you don't spend on. Rent, bills and loans are handled separately.")
         Section {
-            ForEach(cutCandidates) { category in
-                let selected = chosen.contains(category.id)
-                Button {
-                    if selected { chosen.remove(category.id) } else { chosen.insert(category.id) }
-                } label: {
+            ForEach(everydayCategories) { category in
+                VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
                         CategoryIcon(category: category, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
@@ -293,16 +369,18 @@ struct SavingsCoachView: View {
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        Spacer()
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundStyle(selected ? Theme.accent : Color.secondary)
                     }
-                    .contentShape(Rectangle())
+                    Picker(category.name, selection: Binding(get: { roles[category.id] ?? .none },
+                                                             set: { roles[category.id] = $0 })) {
+                        ForEach(SpendRole.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .padding(.vertical, 4)
             }
+        } footer: {
+            Text("\(roles.values.filter { $0 == .essential }.count) essential · \(chosen.count) to cut back on · \(roles.values.filter { $0 == .none }.count) not used")
         }
         Section {
             Picker("Pace", selection: $pace) {
@@ -312,7 +390,7 @@ struct SavingsCoachView: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         } header: {
-            Text("How hard do you want to push?")
+            Text("How hard should Pebble cut what you can cut?")
         } footer: {
             Text(pace.detail)
         }
@@ -420,25 +498,29 @@ struct SavingsCoachView: View {
                     }
                 }
 
-                if budget.essentialsDontFit {
+                if budget.shortBy > 0 {
                     Section {
-                        Label(budget.shortBy > 0
-                              ? "Your goals and bills come to \(settings.format(budget.shortBy)) more than you earn."
-                              : "Your goals leave \(settings.format(budget.spendable)) a month for everyday spending, but essentials like groceries and transport usually cost \(settings.format(SavingsPlanner.roundUp(budget.essentialsUsual))).",
+                        Label("Your goals and bills come to \(settings.format(budget.shortBy)) more than you earn, so there's nothing left to budget.",
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.subheadline)
                             .foregroundStyle(Theme.warning)
-                        Text("Pebble won't set budgets you can't live on. Try a later date for this goal, or for one of your other goals, and check again.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
                         Button("Change the date") { withAnimation { step = .amount } }
                     }
                 } else if budget.lines.isEmpty {
                     Section {
-                        Text("Once you've added about a month of spending, Pebble can suggest a limit for each category.")
+                        Text("Add your bills or a few expenses so Pebble can suggest a limit for each category.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 } else {
+                    if budget.essentialsDontFit {
+                        Section {
+                            Label("This is very tight: your essentials usually cost \(settings.format(SavingsPlanner.roundUp(budget.essentialsUsual))), but only \(settings.format(budget.spendable)) is left after saving.",
+                                  systemImage: "exclamationmark.triangle.fill")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.warning)
+                            Button("Try a later date") { withAnimation { step = .amount } }
+                        }
+                    }
                     Section {
                         VStack(spacing: 2) {
                             Text("You can spend about").font(.subheadline).foregroundStyle(.secondary)
@@ -454,7 +536,8 @@ struct SavingsCoachView: View {
                                     CategoryIcon(category: category, size: 32)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(category.name)
-                                        Text("\(settings.format(budget.perDay(line.cap))) a day · usually \(settings.format(SavingsPlanner.roundUp(line.usual)))")
+                                        Text(usesTypicalSplit ? "\(settings.format(budget.perDay(line.cap))) a day"
+                                             : "\(settings.format(budget.perDay(line.cap))) a day · usually \(settings.format(SavingsPlanner.roundUp(line.usual)))")
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
@@ -469,8 +552,10 @@ struct SavingsCoachView: View {
                         Text("What you can spend each month")
                     } footer: {
                         Text(budget.isTight
-                             ? "To fit all your goals, extras like shopping and eating out are trimmed first, and essentials like groceries and transport last. If this feels too tight, try a later date. Tap Start to set these as your budgets."
-                             : "Tap Start to set these as your monthly budgets, including rent and bills. You can change any of them later.")
+                             ? "To fit all your goals, what you said you can cut is trimmed first and your essentials last. If this feels too tight, try a later date. Tap Start to set these as your budgets."
+                             : usesTypicalSplit
+                                ? "Pebble doesn't have your spending yet, so this uses typical proportions. Tap Start to set these as your budgets, and adjust them any time."
+                                : "Tap Start to set these as your monthly budgets, including rent and bills. You can change any of them later.")
                     }
                 }
             }
@@ -499,16 +584,8 @@ struct SavingsCoachView: View {
 
     // MARK: Actions
 
-    /// True when what's usually left each month already covers the goal, so there's nothing to cut.
-    private var fitsWithoutCuts: Bool {
-        let basis = plan.basis
-        return basis.hasHistory && basis.hasIncome && basis.free - answers.otherGoalsMonthly >= basis.monthly
-    }
-
     private func move(_ offset: Int) {
-        guard var next = Step(rawValue: step.rawValue + offset) else { return }
-        // Don't ask where to cut back when the goal already fits.
-        if next == .cuts, fitsWithoutCuts { next = offset > 0 ? .plan : .money }
+        guard let next = Step(rawValue: step.rawValue + offset) else { return }
         withAnimation { step = next }
     }
 
@@ -516,16 +593,51 @@ struct SavingsCoachView: View {
     private func prefill() {
         guard !prefilled else { return }
         prefilled = true
-        let recorded = SavingsPlanner.roundDown(plan.basis.usualIncome)
+        let recorded = settings.monthlyIncome ?? SavingsPlanner.roundDown(plan.basis.usualIncome)
         if recorded > 0 {
             income = recorded
             incomeWasFilled = true
         }
-        let flexible = cutCandidates.filter { SavingsPlanner.flexibleCategoryKeys.contains($0.key ?? "") }
-        chosen = Set(flexible.prefix(3).map(\.id))
+        // A sensible first guess the user can change: essentials are essential, used extras can be cut,
+        // and anything never used is marked "Don't use".
+        let usual = usualByCategory
+        let defaultUsed: Set = ["groceries", "transport", "health", "dining", "shopping", "entertainment", "personal", "subscriptions"]
+        for category in everydayCategories {
+            let key = category.key ?? ""
+            let used = usual.isEmpty ? defaultUsed.contains(key) : (usual[category.id] ?? 0) > 0
+            roles[category.id] = !used ? .none : SavingsCoach.essentialKeys.contains(key) ? .essential : .cut
+        }
     }
 
     private func start() {
+        // Explain, rather than silently skip, when the budgets can't be set.
+        if adjustBudgets {
+            let budget = wholeBudget
+            if income <= 0 {
+                outcome = .skipped(reason: "Add your take-home pay on step 3 so Pebble can work out your budgets. You can also start the plan without changing them.")
+                return
+            }
+            if budget.shortBy > 0 {
+                outcome = .skipped(reason: "Your goals and bills come to more than your take-home pay, so there's nothing left to budget. Try a later date, or start the plan without changing your budgets.")
+                return
+            }
+            if budget.lines.isEmpty && fixedLimits.isEmpty {
+                outcome = .skipped(reason: "Pebble needs your bills or a few expenses to set budgets. You can start the plan now and set budgets later.")
+                return
+            }
+        }
+        let count = saveGoal()
+        if adjustBudgets {
+            outcome = .updated(count: count)
+        } else {
+            dismiss()
+        }
+    }
+
+    /// Saves the goal and its plan and, if asked, the budgets. Returns how many budgets changed.
+    @discardableResult
+    private func saveGoal() -> Int {
+        var changed = 0
         let plan = plan
         let goal = SavingsGoal(name: goalName, symbol: (kind ?? .other).symbol, colorHex: settings.accentTheme.hex,
                                target: target, targetDate: deadline)
@@ -539,15 +651,28 @@ struct SavingsCoachView: View {
         }
         if adjustBudgets, income > 0 {
             let budget = wholeBudget
-            if !budget.essentialsDontFit {
+            if budget.shortBy == 0 {
+                let capped = Set(budget.lines.map(\.categoryID))
                 for line in budget.lines {
-                    categories.first { $0.id == line.categoryID }?.monthlyLimit = line.cap
+                    if let category = categories.first(where: { $0.id == line.categoryID }) {
+                        category.monthlyLimit = line.cap
+                        changed += 1
+                    }
                 }
-                for (category, amount) in fixedLimits { category.monthlyLimit = amount }
+                // Everyday categories with no room left lose their old limit, so the totals add up.
+                for category in categories where !category.isIncome && !capped.contains(category.id)
+                    && !Self.protectedKeys.contains(category.key ?? "") && (category.monthlyLimit ?? 0) > 0 {
+                    category.monthlyLimit = nil
+                }
+                for (category, amount) in fixedLimits {
+                    category.monthlyLimit = amount
+                    changed += 1
+                }
             }
         }
+        if income > 0 { settings.monthlyIncome = income }
         try? context.save()
         if showOnHome { settings.homePlanGoalID = goal.id }
-        dismiss()
+        return changed
     }
 }

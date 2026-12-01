@@ -194,3 +194,23 @@ final class IncomeOverrideTests: XCTestCase {
         XCTAssertTrue(plan.cuts.isEmpty) // 2,500 free covers 200 a month
     }
 }
+
+final class TypicalSplitTests: XCTestCase {
+    func testSplitsByWeight() {
+        let a = UUID(), b = UUID()
+        let split = SavingsCoach.split(1000, weights: [a: 3, b: 1])
+        XCTAssertEqual(split[a], 750)
+        XCTAssertEqual(split[b], 250)
+        XCTAssertTrue(SavingsCoach.split(0, weights: [a: 1]).isEmpty)
+    }
+}
+
+final class SmallBudgetTests: XCTestCase {
+    func testSmallAmountsKeepEveryCategory() {
+        let ids = (0..<6).map { _ in UUID() }
+        let everyday = Dictionary(uniqueKeysWithValues: ids.map { ($0, Decimal(10)) })
+        let budget = SavingsCoach.wholeBudget(income: 1000, fixed: 0, goals: [.init(name: "Trip", monthly: 940)], everyday: everyday)
+        XCTAssertEqual(budget.lines.count, 6) // $10 each, none rounded away
+        XCTAssertEqual(budget.everydayTotal, 60)
+    }
+}

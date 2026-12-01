@@ -25,6 +25,7 @@ final class AppSettings {
         static let hiddenTips = "settings.hiddenTips"
         static let homePlanGoal = "settings.homePlanGoal"
         static let accentTheme = "settings.accentTheme"
+        static let monthlyIncome = "settings.monthlyIncome"
     }
 
     private let defaults: UserDefaults
@@ -52,6 +53,10 @@ final class AppSettings {
     var hiddenTips: Set<String> { didSet { defaults.set(Array(hiddenTips), forKey: Key.hiddenTips) } }
     /// The savings goal shown as a plan card on Home, if the user wants one.
     var homePlanGoalID: UUID? { didSet { defaults.set(homePlanGoalID?.uuidString, forKey: Key.homePlanGoal) } }
+    /// Take-home pay per month, as the user last entered it (e.g. in the savings coach).
+    var monthlyIncome: Decimal? {
+        didSet { defaults.set(monthlyIncome.map { "\($0)" }, forKey: Key.monthlyIncome) }
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -71,6 +76,7 @@ final class AppSettings {
         mainAccountID = defaults.string(forKey: Key.mainAccount).flatMap(UUID.init(uuidString:))
         hiddenTips = Set(defaults.stringArray(forKey: Key.hiddenTips) ?? [])
         homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))
+        monthlyIncome = defaults.string(forKey: Key.monthlyIncome).flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
     }
 
     /// Forgets month-based tips hidden in earlier months, so the list doesn't grow forever.
