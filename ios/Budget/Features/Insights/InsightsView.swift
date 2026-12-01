@@ -28,10 +28,14 @@ struct InsightsSnapshot {
                                     isFixed: DefaultData.fixedCostKeys.contains(category.key ?? ""))
             }
         }
+        let fixedIDs = Set(categories.filter { DefaultData.fixedCostKeys.contains($0.key ?? "") }.map(\.id))
+        let fixedSpent = thisMonth.filter { $0.kind == .expense && !$0.isExcluded && ($0.categoryID.map(fixedIDs.contains) ?? false) }
+            .reduce(Decimal.zero) { $0 + $1.amount }
         let daysLeft = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: month.end).day ?? 0
         let ideas = Insights.savingsIdeas(
             budgets: budgets, spentByCategory: Insights.totalsByCategory(thisMonth), elapsedFraction: elapsed,
-            daysLeft: daysLeft, leftover: Insights.projectedLeftover(incomeSoFar: income, spentSoFar: spent, elapsedFraction: elapsed),
+            daysLeft: daysLeft, leftover: Insights.projectedLeftover(incomeSoFar: income, spentSoFar: spent, fixedSoFar: fixedSpent,
+                                                                     elapsedFraction: elapsed),
             trendsUp: trends.up, subscriptions: subscriptions,
             monthKey: Insights.monthKey(for: now, calendar: calendar), hidden: hidden)
         return InsightsSnapshot(ideas: ideas)

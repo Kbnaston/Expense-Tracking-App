@@ -251,9 +251,16 @@ enum Insights {
     }
 
     /// Projected money left at month end: this month's income minus spending at the current pace.
-    static func projectedLeftover(incomeSoFar: Decimal, spentSoFar: Decimal, elapsedFraction: Double) -> Decimal? {
-        guard incomeSoFar > 0, elapsedFraction > 0 else { return nil }
-        return incomeSoFar - spentSoFar / Decimal(elapsedFraction)
+    /// Earliest point in the month (about a week in) at which a pace projection means anything.
+    static let minimumElapsedForPace = 0.2
+
+    /// What's left at month end if everyday spending carries on at this pace. Fixed costs (rent,
+    /// bills) are paid once, so they count as they are instead of being projected across the month.
+    static func projectedLeftover(incomeSoFar: Decimal, spentSoFar: Decimal, fixedSoFar: Decimal = 0,
+                                  elapsedFraction: Double) -> Decimal? {
+        guard incomeSoFar > 0, elapsedFraction >= minimumElapsedForPace else { return nil }
+        let everyday = max(spentSoFar - fixedSoFar, 0)
+        return incomeSoFar - fixedSoFar - everyday / Decimal(elapsedFraction)
     }
 
     /// Up to `limit` cost-cutting ideas, most urgent first. Tips whose key is in `hidden` are skipped,

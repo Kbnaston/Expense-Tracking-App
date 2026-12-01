@@ -206,7 +206,14 @@ private struct BudgetsContent: View {
         let elapsed = MonthRange.elapsedFraction(of: interval)
         let used = (totalSpent / totalBudget).doubleValue
         if used > 1 { return ("Over your total budget this month", "exclamationmark.octagon.fill", Theme.negative) }
-        if used > elapsed + 0.1 { return ("Spending faster than planned", "hare.fill", Theme.warning) }
+        // Pace only makes sense for everyday spending: rent paid on the 1st isn't "spending fast".
+        let everyday = budgeted.filter { !DefaultData.fixedCostKeys.contains($0.key ?? "") }
+        let everydayLimit = everyday.compactMap(\.monthlyLimit).reduce(0, +)
+        let everydaySpent = everyday.reduce(Decimal.zero) { $0 + (spentByCategory[$1.id] ?? 0) }
+        let everydayUsed = everydayLimit > 0 ? (everydaySpent / everydayLimit).doubleValue : 0
+        if elapsed >= Insights.minimumElapsedForPace, everydayUsed > elapsed + 0.1 {
+            return ("Spending faster than planned", "hare.fill", Theme.warning)
+        }
         return ("On track for the month", "checkmark.seal.fill", Theme.positive)
     }
 
