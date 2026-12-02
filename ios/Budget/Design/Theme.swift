@@ -6,7 +6,7 @@ import UIKit
 enum Theme {
     static let cardRadius: CGFloat = 16
 
-    /// The accent the user picked in Settings (coral by default). Reading it inside a view's body
+    /// The accent the user picked in Settings (Pebble gold by default). Reading it inside a view's body
     /// makes that view follow changes, because it reads the observable AppSettings.
     @MainActor static var accent: Color { AppSettings.shared.accentTheme.color }
     @MainActor static var accentSoft: Color { AppSettings.shared.accentTheme.softColor }
@@ -32,8 +32,8 @@ enum Theme {
     }
 
     static let positive = Color(light: 0x3B6D11, dark: 0x97C459)
-    static let warning = Color(light: 0xBA7517, dark: 0xEF9F27)
-    static let warningSoft = Color(light: 0xFAEEDA, dark: 0x3A2A10)
+    static let warning = Color(light: 0xC4511A, dark: 0xF07A3A)
+    static let warningSoft = Color(light: 0xFBE9DE, dark: 0x3A1F12)
     /// A deep red so "over budget" never looks like normal progress.
     static let negative = Color(light: 0xA32D2D, dark: 0xF09595)
 
@@ -175,29 +175,44 @@ extension View {
 /// Accent colours the user can choose from. Each has a light and dark version picked so white
 /// text on a filled button stays readable, plus a soft tint for icon backgrounds.
 enum AccentTheme: String, CaseIterable, Identifiable {
-    case coral, ocean, teal, sage, lavender, rose
+    /// Pebble gold first: it's the default and matches the logo.
+    case pebble, stone, coral, rose, plum, lavender, midnight, ocean, sky, teal, mint, sage
 
     var id: String { rawValue }
 
     var name: String {
         switch self {
+        case .pebble: "Pebble"
+        case .stone: "Stone"
         case .coral: "Coral"
-        case .ocean: "Ocean"
-        case .teal: "Teal"
-        case .sage: "Sage"
-        case .lavender: "Lavender"
         case .rose: "Rose"
+        case .plum: "Plum"
+        case .lavender: "Lavender"
+        case .midnight: "Midnight"
+        case .ocean: "Ocean"
+        case .sky: "Sky"
+        case .teal: "Teal"
+        case .mint: "Mint"
+        case .sage: "Sage"
         }
     }
 
     private var values: (light: UInt32, dark: UInt32, softLight: UInt32, softDark: UInt32) {
         switch self {
+        // The gold of the logo's coin slot, deepened so white text on buttons stays readable.
+        case .pebble: (0xB07A2A, 0xC9913F, 0xF7EEDD, 0x2E2516)
+        // The charcoal of the pebble itself.
+        case .stone: (0x5B5852, 0x8E8A82, 0xF0EEEA, 0x262522)
         case .coral: (0xD85A30, 0xE8774F, 0xFAECE7, 0x3A2219)
-        case .ocean: (0x2F6BD8, 0x4C86EB, 0xE7EEFB, 0x16233A)
-        case .teal: (0x12808A, 0x2AA3AD, 0xE2F2F3, 0x10292B)
-        case .sage: (0x3B8257, 0x4FA373, 0xE5F1E9, 0x16291D)
-        case .lavender: (0x6A5ACD, 0x8577E8, 0xEDEAFB, 0x221E3A)
         case .rose: (0xC2476F, 0xDB6A93, 0xF9E6ED, 0x351A25)
+        case .plum: (0x8E3B8A, 0xB05AAB, 0xF5E6F4, 0x2E1A2D)
+        case .lavender: (0x6A5ACD, 0x8577E8, 0xEDEAFB, 0x221E3A)
+        case .midnight: (0x2E3F75, 0x6E80C4, 0xE6E9F3, 0x1A2036)
+        case .ocean: (0x2F6BD8, 0x4C86EB, 0xE7EEFB, 0x16233A)
+        case .sky: (0x1D7EB5, 0x3A9AD1, 0xE3F1F9, 0x10232F)
+        case .teal: (0x12808A, 0x2AA3AD, 0xE2F2F3, 0x10292B)
+        case .mint: (0x17866A, 0x2BA683, 0xE1F3EE, 0x0F2620)
+        case .sage: (0x3B8257, 0x4FA373, 0xE5F1E9, 0x16291D)
         }
     }
 
