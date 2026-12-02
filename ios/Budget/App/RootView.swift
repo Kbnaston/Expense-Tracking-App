@@ -115,7 +115,7 @@ struct MainTabView: View {
                 .tag(AppTab.accounts)
             Color.clear
                 .tabItem {
-                    // Always coral, even when not selected, so the + stands out.
+                    // Always the theme colour, even when not selected, so the + stands out.
                     Label {
                         Text("Add")
                     } icon: {
