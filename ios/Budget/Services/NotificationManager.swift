@@ -75,7 +75,8 @@ final class NotificationManager {
         if level == .exceeded { defaults.set(true, forKey: "\(base).\(AlertRules.Level.warning.rawValue)") }
 
         let percent = Int(((spent / limit).doubleValue * 100).rounded())
-        let title = level == .exceeded ? "Over budget: \(category.name)" : "\(category.name) is at \(percent)% of budget"
+        let title = level == .exceeded ? (spent == limit ? "Budget hit: \(category.name)" : "Over budget: \(category.name)")
+            : "\(category.name) is at \(percent)% of budget"
         let body: String
         if settings.hideAmounts {
             body = "You've used \(percent)% of this month's \(category.name) budget."

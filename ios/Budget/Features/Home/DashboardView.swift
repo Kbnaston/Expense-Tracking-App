@@ -117,13 +117,13 @@ private struct DashboardContent: View {
     }
 
     /// The category closest to (or furthest over) its limit, if any is past the warning line.
-    private var topAlert: (category: BudgetCategory, ratio: Double)? {
-        categories.compactMap { category -> (BudgetCategory, Double)? in
+    private var topAlert: (category: BudgetCategory, spent: Decimal, limit: Decimal)? {
+        categories.compactMap { category -> (BudgetCategory, Decimal, Decimal)? in
             guard !category.isIncome, let limit = category.monthlyLimit, limit > 0 else { return nil }
-            let ratio = (category.spent(in: interval) / limit).doubleValue
-            return ratio >= settings.budgetWarningThreshold ? (category, ratio) : nil
+            let spent = category.spent(in: interval)
+            return (spent / limit).doubleValue >= settings.budgetWarningThreshold ? (category, spent, limit) : nil
         }
-        .max { $0.1 < $1.1 }
+        .max { $0.1 / $0.2 < $1.1 / $1.2 }
     }
 
     private var upcomingBills: [Bill] {
@@ -135,7 +135,7 @@ private struct DashboardContent: View {
         VStack(alignment: .leading, spacing: 20) {
             safeToSpendCard
             if !accounts.isEmpty { accountStrip }
-            if let alert = topAlert { alertBanner(alert.category, ratio: alert.ratio) }
+            if let alert = topAlert { alertBanner(alert.category, spent: alert.spent, limit: alert.limit) }
             if isCurrentMonth, let plan = goals.first(where: { $0.id == settings.homePlanGoalID }) {
                 SavingsPlanCard(goal: plan)
             }
@@ -167,11 +167,12 @@ private struct DashboardContent: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     let onTrack = left >= 0 && (paceRatio <= 1.1 || !isCurrentMonth)
-                    Text(left < 0 ? "Over budget" : onTrack ? "On track" : "Spending fast")
+                    let status = left < 0 ? Theme.negative : left == 0 ? Theme.warning : onTrack ? Theme.positive : Theme.warning
+                    Text(left < 0 ? "Over budget" : left == 0 ? "Budget hit" : onTrack ? "On track" : "Spending fast")
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .foregroundStyle(left < 0 ? Theme.negative : onTrack ? Theme.positive : Theme.warning)
-                        .background((left < 0 ? Theme.negative : onTrack ? Theme.positive : Theme.warning).opacity(0.14), in: Capsule())
+                        .foregroundStyle(status)
+                        .background(status.opacity(0.14), in: Capsule())
                 }
                 MoneyText(amount: safeToday ?? left)
                     .font(.system(size: 52, weight: .bold, design: .rounded))
@@ -315,23 +316,26 @@ private struct DashboardContent: View {
         return "\(base) · \(settings.format(perDay))/day for \(daysLeft) days"
     }
 
-    private func alertBanner(_ category: BudgetCategory, ratio: Double) -> some View {
-        let over = ratio >= 1
+    /// Spent the whole budget exactly: "budget hit" in amber. Only going past it is red.
+    private func alertBanner(_ category: BudgetCategory, spent: Decimal, limit: Decimal) -> some View {
+        let over = spent > limit, hit = spent == limit
+        let ratio = (spent / limit).doubleValue
         return Button {
             planSection = .budgets
             selectedTab = .plan
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: over ? "exclamationmark.circle.fill" : "exclamationmark.triangle.fill")
-                Text(over ? "\(category.name) is over budget" : "\(category.name) is at \(Int(ratio * 100))% of budget")
-                    .font(.subheadline.weight(.medium))
+                Image(systemName: over ? "exclamationmark.circle.fill" : hit ? "flag.checkered" : "exclamationmark.triangle.fill")
+                Text(over ? "\(category.name) is over budget" : hit ? "\(category.name): budget hit"
+                     : "\(category.name) is at \(Int(ratio * 100))% of budget")
+                    .font(.subheadline.weight(hit ? .semibold : .medium))
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
             }
             .foregroundStyle(over ? Theme.negative : Theme.warning)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(over ? Theme.negative.opacity(0.1) : Theme.warningSoft,
+            .background(over ? Theme.negative.opacity(0.1) : hit ? Theme.warning.opacity(0.16) : Theme.warningSoft,
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)

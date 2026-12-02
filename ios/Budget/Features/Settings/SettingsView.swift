@@ -56,6 +56,8 @@ struct SettingsView: View {
                     } label: {
                         Label("Appearance", systemImage: "circle.lefthalf.filled")
                     }
+                    // Menu pickers keep the colour they were drawn with; rebuild them when the colour changes.
+                    .id(settings.accentTheme)
                     ThemeColorPicker()
                     NavigationLink { NotificationSettingsView() } label: {
                         Label("Alerts & reminders", systemImage: "bell.badge.fill")
@@ -70,6 +72,7 @@ struct SettingsView: View {
                     } label: {
                         Label("Currency", systemImage: "dollarsign.circle")
                     }
+                    .id(settings.accentTheme)
                     NavigationLink { DataSettingsView() } label: {
                         Label("Export & data", systemImage: "square.and.arrow.up.on.square")
                     }
@@ -132,6 +135,8 @@ struct SettingsView: View {
             } message: { Text(errorMessage ?? "") }
             .task { await auth.refreshProfile() }
         }
+        // Settings is usually a sheet: give it the chosen colour directly so it changes as soon as a new one is picked.
+        .tint(Theme.accent)
     }
 
     private var currencyOptions: [String] {
