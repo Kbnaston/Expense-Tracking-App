@@ -14,10 +14,9 @@ enum PersonalSetup {
         ("debt", "Loan repayments", "Student loan, car loan, cards"),
     ]
 
-    /// Everyday categories offered, by built-in key. The first few are picked to start with.
+    /// Everyday categories offered, by built-in key. None are picked to start with: the user chooses.
     static let everydayKeys = ["groceries", "dining", "transport", "shopping", "entertainment", "health",
                                "personal", "education", "family", "pets", "gifts", "travel"]
-    static let suggestedKeys: Set = ["groceries", "dining", "transport", "shopping", "entertainment"]
 
     /// How long the user wants to take to reach their goal.
     static let timeframes = [3, 6, 12, 24]
@@ -29,7 +28,7 @@ enum PersonalSetup {
         var name = ""
         var income: Decimal = 0
         var fixed: [String: Decimal] = [:]
-        var spendKeys: Set<String> = PersonalSetup.suggestedKeys
+        var spendKeys: Set<String> = []
         var goal: SavingsCoach.GoalKind?
         var goalTarget: Decimal = 0
         var goalSaved: Decimal = 0
