@@ -11,9 +11,10 @@ final class PlusTests: XCTestCase {
         XCTAssertTrue(PlusRules.canAddGoal(existing: 12, isPlus: true))
     }
 
-    func testFreeUsersGetCoralAndOcean() {
+    func testFreeUsersGetPebbleAndCoral() {
+        XCTAssertTrue(PlusRules.canUse(.pebble, isPlus: false))
         XCTAssertTrue(PlusRules.canUse(.coral, isPlus: false))
-        XCTAssertTrue(PlusRules.canUse(.ocean, isPlus: false))
+        XCTAssertFalse(PlusRules.canUse(.ocean, isPlus: false))
         XCTAssertFalse(PlusRules.canUse(.rose, isPlus: false))
         for theme in AccentTheme.allCases { XCTAssertTrue(PlusRules.canUse(theme, isPlus: true)) }
     }

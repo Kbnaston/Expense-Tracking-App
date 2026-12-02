@@ -292,7 +292,7 @@ struct HelpArticle: Identifiable, Hashable {
               keywords: ["restore", "new phone", "not working", "bought", "paid", "missing", "locked"]),
         .init(id: "plus-ends", topic: .plus,
               question: "What happens if my Pebble Plus ends?",
-              answer: "Nothing is deleted. Your goals, plans and history stay, but you can't add more than \(PlusRules.freeGoalLimit) goals, Apple Pay purchases stop being added automatically, the full insights and savings coach lock again, and the colour goes back to Coral.",
+              answer: "Nothing is deleted. Your goals, plans and history stay, but you can't add more than \(PlusRules.freeGoalLimit) goals, Apple Pay purchases stop being added automatically, the full insights and savings coach lock again, and the colour goes back to Pebble gold.",
               keywords: ["expire", "expired", "cancelled", "lapse", "stop paying", "downgrade"]),
 
         // Data

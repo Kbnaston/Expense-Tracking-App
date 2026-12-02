@@ -26,7 +26,7 @@ enum PlusFeature: String, CaseIterable, Identifiable {
         case .savingsCoach: "A step-by-step plan for every goal, with budgets set for you."
         case .insights: "Month and year reviews, your habits and the spending calendar."
         case .goals: "Save for as many things as you like. Free includes \(PlusRules.freeGoalLimit)."
-        case .themes: "Make Pebble yours with all six colours."
+        case .themes: "Make Pebble yours with all \(AccentTheme.allCases.count) colours."
         }
     }
 
@@ -44,7 +44,7 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 /// The free limits, kept apart from StoreKit so they're easy to test.
 enum PlusRules {
     static let freeGoalLimit = 2
-    static let freeThemes: Set<AccentTheme> = [.coral, .ocean]
+    static let freeThemes: Set<AccentTheme> = [.pebble, .coral]
 
     static func canAddGoal(existing: Int, isPlus: Bool) -> Bool { isPlus || existing < freeGoalLimit }
     static func canUse(_ theme: AccentTheme, isPlus: Bool) -> Bool { isPlus || freeThemes.contains(theme) }
@@ -139,7 +139,7 @@ final class PlusStore {
         #endif
         settings.plusActive = active
         // A lapsed subscription goes back to a free colour.
-        if !active, !PlusRules.canUse(settings.accentTheme, isPlus: false) { settings.accentTheme = .coral }
+        if !active, !PlusRules.canUse(settings.accentTheme, isPlus: false) { settings.accentTheme = .pebble }
     }
 
     /// Returns true when Plus is unlocked afterwards.
