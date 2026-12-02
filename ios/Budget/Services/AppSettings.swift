@@ -79,7 +79,7 @@ final class AppSettings {
         deductionAlertsEnabled = defaults.object(forKey: Key.deductionAlerts) as? Bool ?? true
         currencyCode = defaults.string(forKey: Key.currency) ?? Locale.current.currency?.identifier ?? "USD"
         appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
-        accentTheme = AccentTheme(rawValue: defaults.string(forKey: Key.accentTheme) ?? "") ?? .coral
+        accentTheme = AccentTheme(rawValue: defaults.string(forKey: Key.accentTheme) ?? "") ?? .pebble
         mainAccountID = defaults.string(forKey: Key.mainAccount).flatMap(UUID.init(uuidString:))
         hiddenTips = Set(defaults.stringArray(forKey: Key.hiddenTips) ?? [])
         homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))

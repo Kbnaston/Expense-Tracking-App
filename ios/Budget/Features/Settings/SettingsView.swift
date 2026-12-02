@@ -316,7 +316,8 @@ struct ThemeColorPicker: View {
                 Spacer()
                 Text(settings.accentTheme.name).foregroundStyle(.secondary)
             }
-            HStack(spacing: 0) {
+            // Two rows of six, so every colour has room for a 44-point tap target.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 6), spacing: 4) {
                 ForEach(AccentTheme.allCases) { theme in
                     let selected = settings.accentTheme == theme
                     Button {
