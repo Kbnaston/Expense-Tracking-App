@@ -278,6 +278,16 @@ struct PersonalSetupView: View {
                         .font(.subheadline)
                 }
             }
+            if !isEditing {
+                Section {
+                    Label {
+                        Text("You can edit any of this, or go through these questions again, any time in Settings. Tap your profile picture on Home, then your name.")
+                    } icon: {
+                        Image(systemName: "arrow.counterclockwise.circle.fill").foregroundStyle(Theme.accent)
+                    }
+                    .font(.subheadline)
+                }
+            }
         }
     }
 
@@ -377,6 +387,7 @@ struct PersonalSetupView: View {
         case .name: answers.trimmedName.isEmpty ? "Skip" : "Next"
         case .pay: answers.income > 0 ? "Next" : "Skip"
         case .goal: answers.goal == nil ? "Skip" : "Next"
+        case .spending: answers.spendKeys.isEmpty ? "Skip" : "Next"
         default: "Next"
         }
     }
