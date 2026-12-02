@@ -156,4 +156,20 @@ final class AutoLogTests: XCTestCase {
         XCTAssertThrowsError(try ApplePayLogger.record(amount: "free", merchant: "Shop", card: nil,
                                                        context: container.mainContext, settings: settings))
     }
+
+    func testExplainsWhyAPurchaseWasNotAdded() throws {
+        let container = try Persistence.inMemory()
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        settings.applePayEnabled = false
+        let paused = try ApplePayLogger.record(amount: "5", merchant: "Cafe", card: nil, context: container.mainContext, settings: settings)
+        XCTAssertTrue(paused.needsTelling)
+        XCTAssertFalse(paused.isAdded)
+        XCTAssertTrue(ApplePayLogger.message(for: paused, settings: settings).contains("turned off"))
+
+        settings.applePayEnabled = true
+        let added = try ApplePayLogger.record(amount: "5", merchant: "Cafe", card: nil, context: container.mainContext, settings: settings)
+        XCTAssertTrue(added.isAdded)
+        XCTAssertFalse(added.needsTelling)
+        XCTAssertTrue(ApplePayLogger.message(for: added, settings: settings).contains("Cafe"))
+    }
 }

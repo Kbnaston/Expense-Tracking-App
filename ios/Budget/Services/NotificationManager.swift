@@ -117,6 +117,12 @@ final class NotificationManager {
 
     /// Tells the user an Apple Pay purchase was recorded, which budget it went to, and how much
     /// was taken from which account (or that it still needs an account).
+    /// Tells the user an Apple Pay payment reached Pebble but wasn't added, and why.
+    func notifyApplePayNotAdded(reason: String) {
+        deliverNow(identifier: "applepay.notadded.\(UUID().uuidString)", title: "Apple Pay purchase not added",
+                   body: reason, thread: "deductions")
+    }
+
     func notifyApplePay(entry: LedgerEntry) {
         guard settings.deductionAlertsEnabled else { return }
         let code = entry.account?.currencyCode ?? settings.currencyCode
