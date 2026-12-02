@@ -18,6 +18,9 @@ struct RootView: View {
     @Environment(AppLock.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
+    /// The privacy cover is only for leaving the app (the app switcher, going home). Opening or
+    /// coming back to the app also passes through "inactive", and covering it then just adds a delay.
+    @State private var shieldUp = false
 
     var body: some View {
         ZStack {
@@ -32,7 +35,7 @@ struct RootView: View {
                 LockView()
                     .transition(.opacity)
                     .zIndex(2)
-            } else if settings.privacyShieldEnabled && scenePhase != .active {
+            } else if settings.privacyShieldEnabled && shieldUp {
                 PrivacyShieldView()
                     .zIndex(1)
             }
@@ -44,7 +47,8 @@ struct RootView: View {
             AccountStyle.assignMissingColors(context)
             payDueBills()
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { old, phase in
+            shieldUp = phase == .background || (phase == .inactive && old == .active)
             lock.scenePhaseChanged(phase)
             if phase == .active { payDueBills() }
             if phase == .background {

@@ -16,6 +16,15 @@ enum ApplePayLogger {
         case paused
         /// Auto-add is a Pebble Plus feature and Plus isn't active.
         case needsPlus
+
+        var isAdded: Bool { if case .added = self { true } else { false } }
+        /// Worth a notification: the user paid but Pebble didn't add it, and wouldn't otherwise know.
+        var needsTelling: Bool {
+            switch self {
+            case .added, .duplicate: false
+            case .skipped, .paused, .needsPlus: true
+            }
+        }
     }
 
     enum LogError: Error, CustomLocalizedStringResourceConvertible {
@@ -25,6 +34,19 @@ enum ApplePayLogger {
             switch self {
             case .unreadableAmount(let text): "Pebble couldn't read the amount \"\(text)\"."
             }
+        }
+    }
+
+    /// A plain-English line for the setup screen (and the notification when nothing was added).
+    static func message(for outcome: Outcome, settings: AppSettings) -> String {
+        switch outcome {
+        case .added(let entry):
+            let amount = settings.hideAmounts ? "A purchase" : entry.amount.currency(entry.currencyCode)
+            return "\(amount) at \(entry.merchant) was added."
+        case .duplicate: return "Skipped: it matched a purchase added a moment before, so it wasn't added twice."
+        case .skipped(let card): return "Not added: \(card) is turned off under Your cards."
+        case .paused: return "Not added: Auto-add purchases is turned off in Pebble."
+        case .needsPlus: return "Not added: Auto-add Apple Pay is part of Pebble Plus. Open Pebble to unlock it."
         }
     }
 
@@ -121,15 +143,28 @@ struct LogApplePayPurchaseIntent: AppIntent {
 
     /// Returns no dialog on purpose: Shortcuts would show it as a second pop-up next to
     /// Pebble's own notification. Pebble's notification is the single confirmation.
+    /// Every run is remembered for the setup screen, and anything not added says why in a
+    /// notification, so a purchase is never dropped without the user knowing.
     @MainActor
     func perform() async throws -> some IntentResult {
         let context = Persistence.container.mainContext
         let settings = AppSettings.shared
-        if case .added(let entry) = try ApplePayLogger.record(
-            amount: amount, merchant: merchant, card: card, context: context, settings: settings) {
+        let outcome: ApplePayLogger.Outcome
+        do {
+            outcome = try ApplePayLogger.record(amount: amount, merchant: merchant, card: card, context: context, settings: settings)
+        } catch {
+            let reason = "Pebble couldn't read the payment amount from Wallet. Delete the Pebble: Apple Pay shortcut and add it again from Pebble › Auto-add Apple Pay."
+            settings.applePayLastRun = ApplePayRun(date: .now, added: false, message: reason)
+            NotificationManager.shared.notifyApplePayNotAdded(reason: reason)
+            throw error
+        }
+        if case .added(let entry) = outcome {
             BudgetAlertEngine.evaluate(context: context, newEntries: [entry], settings: settings)
             NotificationManager.shared.notifyApplePay(entry: entry)
         }
+        let message = ApplePayLogger.message(for: outcome, settings: settings)
+        settings.applePayLastRun = ApplePayRun(date: .now, added: outcome.isAdded, message: message)
+        if outcome.needsTelling { NotificationManager.shared.notifyApplePayNotAdded(reason: message) }
         return .result()
     }
 }

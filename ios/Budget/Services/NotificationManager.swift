@@ -75,7 +75,8 @@ final class NotificationManager {
         if level == .exceeded { defaults.set(true, forKey: "\(base).\(AlertRules.Level.warning.rawValue)") }
 
         let percent = Int(((spent / limit).doubleValue * 100).rounded())
-        let title = level == .exceeded ? "Over budget: \(category.name)" : "\(category.name) is at \(percent)% of budget"
+        let title = level == .exceeded ? (spent == limit ? "Budget hit: \(category.name)" : "Over budget: \(category.name)")
+            : "\(category.name) is at \(percent)% of budget"
         let body: String
         if settings.hideAmounts {
             body = "You've used \(percent)% of this month's \(category.name) budget."
@@ -117,6 +118,12 @@ final class NotificationManager {
 
     /// Tells the user an Apple Pay purchase was recorded, which budget it went to, and how much
     /// was taken from which account (or that it still needs an account).
+    /// Tells the user an Apple Pay payment reached Pebble but wasn't added, and why.
+    func notifyApplePayNotAdded(reason: String) {
+        deliverNow(identifier: "applepay.notadded.\(UUID().uuidString)", title: "Apple Pay purchase not added",
+                   body: reason, thread: "deductions")
+    }
+
     func notifyApplePay(entry: LedgerEntry) {
         guard settings.deductionAlertsEnabled else { return }
         let code = entry.account?.currencyCode ?? settings.currencyCode

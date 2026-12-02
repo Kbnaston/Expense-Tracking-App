@@ -28,6 +28,7 @@ final class AppSettings {
         static let accentTheme = "settings.accentTheme"
         static let walletCards = "settings.walletCards"
         static let applePayEnabled = "settings.applePayEnabled"
+        static let applePayLastRun = "settings.applePayLastRun"
         static let monthlyIncome = "settings.monthlyIncome"
         static let userName = "settings.userName"
         static let plusActive = "settings.plusActive"
@@ -66,6 +67,8 @@ final class AppSettings {
     var applePayEnabled: Bool { didSet { defaults.set(applePayEnabled, forKey: Key.applePayEnabled) } }
     /// Apple Pay cards Pebble has seen, with whether to record them and which account they belong to.
     var walletCards: [WalletCard] { didSet { defaults.set(try? JSONEncoder().encode(walletCards), forKey: Key.walletCards) } }
+    /// What happened the last time the Apple Pay shortcut reached Pebble, shown in the setup screen.
+    var applePayLastRun: ApplePayRun? { didSet { defaults.set(try? JSONEncoder().encode(applePayLastRun), forKey: Key.applePayLastRun) } }
     /// What the user asked to be called, from the setup questions. Empty if they skipped it.
     var userName: String { didSet { defaults.set(userName, forKey: Key.userName) } }
     /// Whether Pebble Plus is unlocked. A cache of the App Store entitlement, refreshed by
@@ -101,6 +104,7 @@ final class AppSettings {
         homePlanGoalID = defaults.string(forKey: Key.homePlanGoal).flatMap(UUID.init(uuidString:))
         applePayEnabled = defaults.object(forKey: Key.applePayEnabled) as? Bool ?? true
         walletCards = defaults.data(forKey: Key.walletCards).flatMap { try? JSONDecoder().decode([WalletCard].self, from: $0) } ?? []
+        applePayLastRun = defaults.data(forKey: Key.applePayLastRun).flatMap { try? JSONDecoder().decode(ApplePayRun.self, from: $0) }
         monthlyIncome = defaults.string(forKey: Key.monthlyIncome).flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
         userName = defaults.string(forKey: Key.userName) ?? ""
         plusActive = defaults.bool(forKey: Key.plusActive)
@@ -128,6 +132,13 @@ final class AppSettings {
     func compact(_ amount: Decimal) -> String {
         hideAmounts ? "••••" : amount.compactCurrency(currencyCode)
     }
+}
+
+/// The result of the last Apple Pay payment the shortcut sent to Pebble.
+struct ApplePayRun: Codable, Equatable {
+    var date: Date
+    var added: Bool
+    var message: String
 }
 
 /// A Wallet card Pebble has received an Apple Pay payment from.

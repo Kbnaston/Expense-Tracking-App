@@ -99,6 +99,32 @@ struct ApplePayGuideView: View {
                 }
 
                 Section {
+                    if let run = settings.applePayLastRun {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(run.message)
+                                Text(run.date.formatted(.relative(presentation: .named)).capitalized)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: run.added ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(run.added ? Theme.positive : Theme.warning)
+                        }
+                        .font(.subheadline)
+                    } else {
+                        Label("Nothing has reached Pebble yet. Pay with Apple Pay in a shop and the result shows here.",
+                              systemImage: "hourglass")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Last Apple Pay purchase")
+                } footer: {
+                    Text("Still empty after paying? The shortcut didn't run. Check the tips under Good to know.")
+                }
+
+                Section {
                     if settings.walletCards.isEmpty {
                         Text("Pay with Apple Pay once and the card shows up here.")
                             .font(.subheadline)
@@ -129,6 +155,8 @@ struct ApplePayGuideView: View {
                 Label("Only in-store taps are caught. Apple Pay inside other apps or on websites, like a ride in a taxi app, doesn't reach Shortcuts, so add those yourself with the + button.", systemImage: "info.circle")
                 Label("Transfers, cash and income also need adding yourself.", systemImage: "banknote")
                 Label("Nothing added after tapping in a shop? Check the shortcut's switch is on, Wallet can send notifications (Settings › Notifications › Wallet) and Wallet can use mobile data. Some banks send the payment to Wallet late, which can make it miss.", systemImage: "bell.badge")
+                Label("The first time it runs, Shortcuts may ask if the shortcut can use Pebble. Tap **Allow** (or **Always Allow**), otherwise Shortcuts blocks it and nothing reaches Pebble.", systemImage: "hand.raised")
+                Label("Shortcuts says the action isn't allowed or Pebble can't be found? Open Pebble once, then pay again. If it still fails, delete the shortcut and add it again with the button above.", systemImage: "arrow.clockwise")
             } header: {
                 Text("Good to know")
             }
