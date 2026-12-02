@@ -14,6 +14,7 @@ struct HelpArticle: Identifiable, Hashable {
         case alerts = "Alerts"
         case privacy = "Privacy & security"
         case data = "Your data"
+        case plus = "Pebble Plus"
 
         var id: String { rawValue }
 
@@ -29,6 +30,7 @@ struct HelpArticle: Identifiable, Hashable {
             case .alerts: "bell.badge"
             case .privacy: "lock.shield"
             case .data: "square.and.arrow.up.on.square"
+            case .plus: "star.circle"
             }
         }
     }
@@ -140,7 +142,7 @@ struct HelpArticle: Identifiable, Hashable {
         // Saving & goals
         .init(id: "savings-plan", topic: .saving,
               question: "How does the savings coach work?",
-              answer: "Go to Plan › Goals › Help me save. Tell it what you're saving for, by when, your take-home pay, and which spending is essential, can be cut, or you don't use. It works out how much to save each month and builds a step-by-step plan, then can set your monthly budgets to match.",
+              answer: "The savings coach is part of Pebble Plus. Go to Plan › Goals › Help me save. Tell it what you're saving for, by when, your take-home pay, and which spending is essential, can be cut, or you don't use. It works out how much to save each month and builds a step-by-step plan, then can set your monthly budgets to match.",
               keywords: ["coach", "help me save", "plan", "save money", "saving plan"]),
         .init(id: "goal-progress", topic: .saving,
               question: "How do I add money to a goal?",
@@ -198,7 +200,7 @@ struct HelpArticle: Identifiable, Hashable {
         // Apple Pay
         .init(id: "apple-pay-setup", topic: .applePay,
               question: "How do I make Pebble add Apple Pay purchases automatically?",
-              answer: "Open your avatar › Auto-add Apple Pay, tap Add to Shortcuts, then Add Shortcut. Open the new Pebble: Apple Pay shortcut and turn on the switch at the top. From then on, each time you tap your iPhone or Apple Watch to pay in a shop, Pebble adds the purchase with the amount, shop and a category.",
+              answer: "Auto-add is part of Pebble Plus. Open your avatar › Auto-add Apple Pay, tap Add to Shortcuts, then Add Shortcut. Open the new Pebble: Apple Pay shortcut and turn on the switch at the top. From then on, each time you tap your iPhone or Apple Watch to pay in a shop, Pebble adds the purchase with the amount, shop and a category.",
               keywords: ["auto add", "auto log", "automatic", "shortcut", "shortcuts", "wallet", "tap to pay", "setup"]),
         .init(id: "apple-pay-in-app", topic: .applePay,
               question: "Why wasn't my Apple Pay payment in an app or website added?",
@@ -206,7 +208,7 @@ struct HelpArticle: Identifiable, Hashable {
               keywords: ["in app", "online", "website", "taxi", "tada", "grab", "gojek", "uber", "delivery", "missing", "not added", "not logged", "didnt log"]),
         .init(id: "apple-pay-missed", topic: .applePay,
               question: "I tapped to pay in a shop but nothing was added. Why?",
-              answer: "Check that: the Pebble: Apple Pay shortcut's switch is on in Shortcuts; Auto-add purchases is on in Pebble; the card isn't turned off under Your cards; Wallet can send notifications (Settings › Notifications › Wallet) and use mobile data. Some banks send the payment to Wallet late, which can make the automation miss it. In that case add it with the + button.",
+              answer: "Check that: Pebble Plus is active; the Pebble: Apple Pay shortcut's switch is on in Shortcuts; Auto-add purchases is on in Pebble; the card isn't turned off under Your cards; Wallet can send notifications (Settings › Notifications › Wallet) and use mobile data. Some banks send the payment to Wallet late, which can make the automation miss it. In that case add it with the + button.",
               keywords: ["not working", "missing", "not added", "nothing happened", "tap", "shop", "store"]),
         .init(id: "apple-pay-two-alerts", topic: .applePay,
               question: "Why do I get a Shortcuts notification as well as Pebble's?",
@@ -270,6 +272,28 @@ struct HelpArticle: Identifiable, Hashable {
               question: "Can I hide my balances when others are around?",
               answer: "Turn on Hide amounts in Privacy & security to show •••• instead of numbers, including in notifications. Hide in app switcher covers Pebble when you switch apps.",
               keywords: ["hide", "privacy", "blur", "shoulder", "app switcher"]),
+
+        // Pebble Plus
+        .init(id: "plus-what", topic: .plus,
+              question: "What do I get with Pebble Plus?",
+              answer: "Apple Pay auto-add, the savings coach, full insights (month and year reviews, your habits and the spending calendar), unlimited goals and every theme colour. Open your avatar › Get Pebble Plus to see the plans.",
+              keywords: ["premium", "pro", "upgrade", "subscription", "paid", "features", "unlock"]),
+        .init(id: "plus-free", topic: .plus,
+              question: "What stays free?",
+              answer: "Everything you need to budget day to day: safe to spend, quick add, accounts, budgets, bills and reminders, alerts, export, Face ID lock and up to \(PlusRules.freeGoalLimit) savings goals. There are no ads.",
+              keywords: ["free", "cost", "without paying", "ads"]),
+        .init(id: "plus-price", topic: .plus,
+              question: "How much is Pebble Plus, and how do I cancel?",
+              answer: "The Pebble Plus screen shows the prices in your currency: monthly, yearly (with a free trial) or a one-off Lifetime payment. Monthly and yearly renew automatically until you cancel. To cancel, open your avatar › Manage subscription, or iPhone Settings › Apple Account › Subscriptions, at least 24 hours before it renews.",
+              keywords: ["price", "cost", "cancel", "unsubscribe", "refund", "trial", "renew", "lifetime"]),
+        .init(id: "plus-restore", topic: .plus,
+              question: "I paid for Pebble Plus but it isn't unlocked. What do I do?",
+              answer: "Open your avatar › Pebble Plus › Restore purchases, signed in with the same Apple Account you paid with. This also unlocks Plus on a new iPhone. If a family member approves purchases for you (Ask to Buy), Plus unlocks once they approve.",
+              keywords: ["restore", "new phone", "not working", "bought", "paid", "missing", "locked"]),
+        .init(id: "plus-ends", topic: .plus,
+              question: "What happens if my Pebble Plus ends?",
+              answer: "Nothing is deleted. Your goals, plans and history stay, but you can't add more than \(PlusRules.freeGoalLimit) goals, Apple Pay purchases stop being added automatically, the full insights and savings coach lock again, and the colour goes back to Coral.",
+              keywords: ["expire", "expired", "cancelled", "lapse", "stop paying", "downgrade"]),
 
         // Data
         .init(id: "export", topic: .data,

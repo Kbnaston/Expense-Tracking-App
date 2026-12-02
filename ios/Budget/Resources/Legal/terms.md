@@ -51,7 +51,14 @@ These Terms are governed by the laws of [State/Country], without regard to confl
 ## 15. Changes
 We may update these Terms. We will notify you in the app before material changes take effect; continuing to use the Service afterward means you accept them.
 
-## 16. Apple App Store terms
+## 16. Pebble Plus
+Pebble's everyday budgeting features are free. Pebble Plus is an optional paid upgrade sold through Apple's App Store, as a monthly or yearly subscription or a one-off Lifetime purchase.
+- Prices are shown in the app before you buy. Payment is charged to your Apple Account when you confirm the purchase, or when a free trial ends.
+- Subscriptions renew automatically at the same price for the same period unless you cancel at least 24 hours before the current period ends. You can manage or cancel in your Apple Account settings. Any unused part of a free trial ends when you buy a subscription.
+- Purchases, billing and refunds are handled by Apple under its own terms. Restore purchases unlocks Plus again on any device signed in to the same Apple Account.
+- If Pebble Plus ends, your data stays on your device; only the Plus features stop.
+
+## 17. Apple App Store terms
 If you downloaded the app from Apple's App Store:
 - These Terms are between you and [Company Name] only, not Apple. Apple is not responsible for the app or its content.
 - Apple has no obligation to provide maintenance or support for the app.
@@ -61,5 +68,5 @@ If you downloaded the app from Apple's App Store:
 - You represent that you are not located in a country subject to a U.S. Government embargo, and are not on any U.S. Government list of prohibited or restricted parties.
 - Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you.
 
-## 17. Contact
+## 18. Contact
 [Company Name], [Postal Address], [support@yourdomain.com]

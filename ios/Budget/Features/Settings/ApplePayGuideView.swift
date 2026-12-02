@@ -9,6 +9,7 @@ struct ApplePayGuideView: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(AppSettings.self) private var settings
+    @Environment(PlusStore.self) private var plus
     @Query(sort: \Account.name) private var accounts: [Account]
 
     private let steps: [(String, String)] = [
@@ -31,86 +32,95 @@ struct ApplePayGuideView: View {
                 .padding(.vertical, 6)
             }
 
-            Section {
-                Toggle(isOn: $settings.applePayEnabled) {
-                    Label("Auto-add purchases", systemImage: "wave.3.right")
-                }
-                if !settings.applePayEnabled, let url = URL(string: "shortcuts://") {
-                    Button {
-                        openURL(url)
-                    } label: {
-                        Label("Remove the shortcut", systemImage: "trash")
+            if plus.isPlus {
+                Section {
+                    Toggle(isOn: $settings.applePayEnabled) {
+                        Label("Auto-add purchases", systemImage: "wave.3.right")
                     }
-                }
-            } footer: {
-                if settings.applePayEnabled {
-                    Text("Turn this off any time to stop Pebble adding Apple Pay purchases.")
-                } else {
-                    Text("Pebble now ignores Apple Pay purchases. To remove the shortcut completely, open Shortcuts, press and hold **Pebble: Apple Pay** and tap **Delete**.")
-                }
-            }
-
-            Section("Set up in a few seconds") {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text("\(index + 1)")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
-                            .background(Theme.accent, in: Circle())
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(step.0).font(.body.weight(.semibold))
-                            Text(.init(step.1)).font(.subheadline).foregroundStyle(.secondary)
-                            // The last step happens in the Shortcuts app, so take them straight there.
-                            if index == steps.count - 1, let url = URL(string: "shortcuts://") {
-                                Button {
-                                    openURL(url)
-                                } label: {
-                                    Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
-                                        .font(.subheadline.weight(.semibold))
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                                .padding(.top, 4)
-                            }
+                    if !settings.applePayEnabled, let url = URL(string: "shortcuts://") {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            Label("Remove the shortcut", systemImage: "trash")
                         }
                     }
-                    .padding(.vertical, 4)
+                } footer: {
+                    if settings.applePayEnabled {
+                        Text("Turn this off any time to stop Pebble adding Apple Pay purchases.")
+                    } else {
+                        Text("Pebble now ignores Apple Pay purchases. To remove the shortcut completely, open Shortcuts, press and hold **Pebble: Apple Pay** and tap **Delete**.")
+                    }
                 }
-            }
 
-            Section {
-                Button {
-                    if let url = Self.shortcutLink { openURL(url) }
-                } label: {
-                    Label("Add to Shortcuts", systemImage: "plus.app.fill")
-                        .font(.body.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+                Section("Set up in a few seconds") {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .top, spacing: 12) {
+                            Text("\(index + 1)")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.white)
+                                .frame(width: 26, height: 26)
+                                .background(Theme.accent, in: Circle())
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(step.0).font(.body.weight(.semibold))
+                                Text(.init(step.1)).font(.subheadline).foregroundStyle(.secondary)
+                                // The last step happens in the Shortcuts app, so take them straight there.
+                                if index == steps.count - 1, let url = URL(string: "shortcuts://") {
+                                    Button {
+                                        openURL(url)
+                                    } label: {
+                                        Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
+                                            .font(.subheadline.weight(.semibold))
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .padding(.top, 4)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(Self.shortcutLink == nil)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } footer: {
-                Text("It works with every card in your Wallet. Choose which cards to record, and their accounts, below.")
-            }
 
-            Section {
-                if settings.walletCards.isEmpty {
-                    Text("Pay with Apple Pay once and the card shows up here.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                Section {
+                    Button {
+                        if let url = Self.shortcutLink { openURL(url) }
+                    } label: {
+                        Label("Add to Shortcuts", systemImage: "plus.app.fill")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(Self.shortcutLink == nil)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    Text("It works with every card in your Wallet. Choose which cards to record, and their accounts, below.")
                 }
-                ForEach($settings.walletCards) { $card in
-                    WalletCardRow(card: $card, accounts: accounts)
+
+                Section {
+                    if settings.walletCards.isEmpty {
+                        Text("Pay with Apple Pay once and the card shows up here.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach($settings.walletCards) { $card in
+                        WalletCardRow(card: $card, accounts: accounts)
+                    }
+                    .onDelete { settings.walletCards.remove(atOffsets: $0) }
+                } header: {
+                    Text("Your cards")
+                } footer: {
+                    if !settings.walletCards.isEmpty {
+                        Text("Turn a card off and Pebble ignores its payments. **Best match** picks the account by the card's name or last digits, or uses your main account.")
+                    }
                 }
-                .onDelete { settings.walletCards.remove(atOffsets: $0) }
-            } header: {
-                Text("Your cards")
-            } footer: {
-                if !settings.walletCards.isEmpty {
-                    Text("Turn a card off and Pebble ignores its payments. **Best match** picks the account by the card's name or last digits, or uses your main account.")
+
+            } else {
+                Section {
+                    PlusUpsellCard(feature: .applePay)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
             }
 

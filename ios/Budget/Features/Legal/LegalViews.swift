@@ -4,7 +4,7 @@ enum LegalDocument: String, CaseIterable, Identifiable {
     case privacy, terms, disclaimer, licenses
 
     /// Bump when the Terms or Privacy Policy change materially; users are asked to accept again.
-    static let currentVersion = "2026-11-30.3"
+    static let currentVersion = "2026-12-02.1"
 
     var id: String { rawValue }
 

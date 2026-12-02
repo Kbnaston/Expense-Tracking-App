@@ -21,6 +21,8 @@ struct SettingsView: View {
             Form {
                 accountSection
 
+                PlusSettingsSection()
+
                 Section {
                     if BiometricAuthenticator.isAvailable {
                         Toggle(isOn: Binding(get: { settings.appLockEnabled }, set: setAppLock)) {
@@ -311,6 +313,8 @@ struct NotificationSettingsView: View {
 /// A row of colour swatches; the whole app switches as soon as one is tapped.
 struct ThemeColorPicker: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(PlusStore.self) private var plus
+    @State private var showPaywall = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -322,11 +326,15 @@ struct ThemeColorPicker: View {
             HStack(spacing: 0) {
                 ForEach(AccentTheme.allCases) { theme in
                     let selected = settings.accentTheme == theme
+                    let locked = !PlusRules.canUse(theme, isPlus: plus.isPlus)
                     Button {
-                        withAnimation(.snappy) { settings.accentTheme = theme }
+                        if locked { showPaywall = true } else { withAnimation(.snappy) { settings.accentTheme = theme } }
                     } label: {
                         ZStack {
                             Circle().fill(theme.color).frame(width: 32, height: 32)
+                            if locked {
+                                Image(systemName: "lock.fill").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                            }
                             if selected {
                                 Circle().strokeBorder(theme.color, lineWidth: 2).frame(width: 42, height: 42)
                                 Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
@@ -336,11 +344,12 @@ struct ThemeColorPicker: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(theme.name)
+                    .accessibilityLabel(locked ? "\(theme.name), Pebble Plus" : theme.name)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
         .padding(.vertical, 4)
+        .sheet(isPresented: $showPaywall) { PaywallView(highlight: .themes) }
     }
 }

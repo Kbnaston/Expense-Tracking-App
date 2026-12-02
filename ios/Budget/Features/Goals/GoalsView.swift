@@ -4,9 +4,19 @@ import SwiftUI
 
 struct GoalsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(PlusStore.self) private var plus
     @Query(sort: \SavingsGoal.createdAt) private var allGoals: [SavingsGoal]
     @State private var showAdd = false
     @State private var showPlanner = false
+    @State private var paywall: PlusFeature?
+
+    private func openCoach() {
+        if plus.isPlus { showPlanner = true } else { paywall = .savingsCoach }
+    }
+
+    private func addGoal() {
+        if PlusRules.canAddGoal(existing: allGoals.count, isPlus: plus.isPlus) { showAdd = true } else { paywall = .goals }
+    }
 
     private var goals: [SavingsGoal] { allGoals }
     private var totalSaved: Decimal { goals.reduce(0) { $0 + $1.saved } }
@@ -22,8 +32,8 @@ struct GoalsView: View {
                         Text("Create a goal like an emergency fund or a trip and track your progress.")
                     } actions: {
                         VStack(spacing: 10) {
-                            Button("Help Me Save") { showPlanner = true }.buttonStyle(.borderedProminent)
-                            Button("Just Create a Goal") { showAdd = true }
+                            Button("Help Me Save") { openCoach() }.buttonStyle(.borderedProminent)
+                            Button("Just Create a Goal") { addGoal() }
                         }
                     }
                     .padding(.top, 60)
@@ -49,16 +59,17 @@ struct GoalsView: View {
         .background(Theme.background)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showPlanner = true } label: { Image(systemName: "wand.and.stars") }
+                Button { openCoach() } label: { Image(systemName: "wand.and.stars") }
                     .accessibilityLabel("Help me save")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showAdd = true } label: { Image(systemName: "plus") }
+                Button { addGoal() } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Add goal")
             }
         }
         .sheet(isPresented: $showAdd) { GoalEditorView(goal: nil) }
         .sheet(isPresented: $showPlanner) { SavingsCoachView() }
+        .sheet(item: $paywall) { PaywallView(highlight: $0) }
     }
 }
 

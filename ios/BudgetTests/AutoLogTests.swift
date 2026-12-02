@@ -82,6 +82,7 @@ final class AutoLogTests: XCTestCase {
         let container = try Persistence.inMemory()
         let context = container.mainContext
         let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        settings.plusActive = true
         let card = Account(name: "Everyday Visa", kind: .credit, balance: 100, currencyCode: "USD")
         card.mask = "4821"
         context.insert(card)
@@ -107,6 +108,7 @@ final class AutoLogTests: XCTestCase {
         let container = try Persistence.inMemory()
         let context = container.mainContext
         let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        settings.plusActive = true
 
         _ = try ApplePayLogger.record(amount: "10", merchant: "Cafe", card: " Work  Amex ", context: context, settings: settings)
         XCTAssertEqual(settings.walletCards.map(\.name), ["Work Amex"])
@@ -124,6 +126,7 @@ final class AutoLogTests: XCTestCase {
         let container = try Persistence.inMemory()
         let context = container.mainContext
         let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        settings.plusActive = true
         let visa = Account(name: "Visa", kind: .credit, balance: 0, currencyCode: "USD")
         let savings = Account(name: "Savings", kind: .savings, balance: 500, currencyCode: "USD")
         context.insert(visa)
@@ -141,6 +144,7 @@ final class AutoLogTests: XCTestCase {
         let container = try Persistence.inMemory()
         let context = container.mainContext
         let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        settings.plusActive = true
         let everyday = Account(name: "Everyday", kind: .checking, balance: 100, currencyCode: "USD")
         context.insert(everyday)
 
@@ -153,6 +157,7 @@ final class AutoLogTests: XCTestCase {
     func testUnreadableAmountThrows() throws {
         let container = try Persistence.inMemory()
         let settings = AppSettings(defaults: UserDefaults(suiteName: "AutoLogTests-\(UUID())")!)
+        settings.plusActive = true
         XCTAssertThrowsError(try ApplePayLogger.record(amount: "free", merchant: "Shop", card: nil,
                                                        context: container.mainContext, settings: settings))
     }

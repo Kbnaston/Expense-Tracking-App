@@ -30,6 +30,9 @@ final class AppSettings {
         static let applePayEnabled = "settings.applePayEnabled"
         static let monthlyIncome = "settings.monthlyIncome"
         static let userName = "settings.userName"
+        static let plusActive = "settings.plusActive"
+        static let plusTestUnlocked = "settings.plusTestUnlocked"
+        static let plusOfferPending = "settings.plusOfferPending"
     }
 
     private let defaults: UserDefaults
@@ -65,6 +68,13 @@ final class AppSettings {
     var walletCards: [WalletCard] { didSet { defaults.set(try? JSONEncoder().encode(walletCards), forKey: Key.walletCards) } }
     /// What the user asked to be called, from the setup questions. Empty if they skipped it.
     var userName: String { didSet { defaults.set(userName, forKey: Key.userName) } }
+    /// Whether Pebble Plus is unlocked. A cache of the App Store entitlement, refreshed by
+    /// `PlusStore` on launch, so the Apple Pay shortcut can check it without waiting.
+    var plusActive: Bool { didSet { defaults.set(plusActive, forKey: Key.plusActive) } }
+    /// Debug builds only: a pretend purchase, for testing before the products exist on the App Store.
+    var plusTestUnlocked: Bool { didSet { defaults.set(plusTestUnlocked, forKey: Key.plusTestUnlocked) } }
+    /// Show the Pebble Plus offer once, right after the setup questions.
+    var plusOfferPending: Bool { didSet { defaults.set(plusOfferPending, forKey: Key.plusOfferPending) } }
     /// Take-home pay per month, as the user last entered it (e.g. in the savings coach).
     var monthlyIncome: Decimal? {
         didSet { defaults.set(monthlyIncome.map { "\($0)" }, forKey: Key.monthlyIncome) }
@@ -93,6 +103,9 @@ final class AppSettings {
         walletCards = defaults.data(forKey: Key.walletCards).flatMap { try? JSONDecoder().decode([WalletCard].self, from: $0) } ?? []
         monthlyIncome = defaults.string(forKey: Key.monthlyIncome).flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
         userName = defaults.string(forKey: Key.userName) ?? ""
+        plusActive = defaults.bool(forKey: Key.plusActive)
+        plusTestUnlocked = defaults.bool(forKey: Key.plusTestUnlocked)
+        plusOfferPending = defaults.bool(forKey: Key.plusOfferPending)
     }
 
     /// Forgets month-based tips hidden in earlier months, so the list doesn't grow forever.

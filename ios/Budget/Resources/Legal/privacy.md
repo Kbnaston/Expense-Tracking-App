@@ -25,6 +25,9 @@ Transactions, categories, budgets, bills, savings goals, manual accounts and app
 - **Two-factor authentication secret** (if you enable it), stored encrypted.
 - **Security logs**: sign-in events, the IP address used, and time stamps, kept to protect your account.
 
+### Pebble Plus purchases
+If you buy Pebble Plus, Apple handles the payment. We never see your card or payment details. The app only receives a signed confirmation from Apple, stored on your device, that says Plus is active.
+
 ## How we use information
 - To provide the Service, such as signing you in and sending the alerts you turn on.
 - To keep your account secure, for example detecting suspicious sign-ins.

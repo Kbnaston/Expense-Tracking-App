@@ -432,6 +432,7 @@ struct PersonalSetupView: View {
         if !notificationsAllowed { setAllAlerts(false) }
         // Bill reminders follow the switch chosen above.
         NotificationManager.shared.rescheduleAll(context: context)
+        if !isEditing { settings.plusOfferPending = true }
         onFinish()
     }
 }

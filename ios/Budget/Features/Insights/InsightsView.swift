@@ -110,6 +110,12 @@ struct InsightsView: View {
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
     @Query(sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
     @State private var showPlanner = false
+    @State private var paywall: PlusFeature?
+    @Environment(PlusStore.self) private var plus
+
+    private func openCoach() {
+        if plus.isPlus { showPlanner = true } else { paywall = .savingsCoach }
+    }
 
     /// The last six months are enough for every tip and for planning.
     static var recentEntries: FetchDescriptor<LedgerEntry> {
@@ -128,10 +134,16 @@ struct InsightsView: View {
         let ideas = InsightsSnapshot.build(entries: entries, bills: bills, categories: categories, hidden: settings.hiddenTips).ideas
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                monthReview
-                yearReview
+                if plus.isPlus {
+                    monthReview
+                    yearReview
+                }
                 tipsSection(ideas)
-                HabitsSection(entries: entries)
+                if plus.isPlus {
+                    HabitsSection(entries: entries)
+                } else {
+                    PlusUpsellCard(feature: .insights)
+                }
                 planSection
                 Label("Worked out on this iPhone from what you've entered. Estimates, not financial advice.",
                       systemImage: "lock.iphone")
@@ -145,6 +157,7 @@ struct InsightsView: View {
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showPlanner) { SavingsCoachView() }
+        .sheet(item: $paywall) { PaywallView(highlight: $0) }
         .onAppear { settings.pruneHiddenTips() }
     }
 
@@ -170,7 +183,7 @@ struct InsightsView: View {
     private var planSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: "Savings plan") {
-                if planGoal != nil { Button("New plan") { showPlanner = true } }
+                if planGoal != nil { Button("New plan") { openCoach() } }
             }
             if let goal = planGoal {
                 NavigationLink { GoalDetailView(goal: goal) } label: { GoalCard(goal: goal) }
@@ -183,7 +196,7 @@ struct InsightsView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    Button { showPlanner = true } label: {
+                    Button { openCoach() } label: {
                         Text("Make a savings plan").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)

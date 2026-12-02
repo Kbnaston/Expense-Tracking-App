@@ -64,6 +64,8 @@ extension RootView {
 
 struct MainTabView: View {
     @Environment(AuthService.self) private var auth
+    @Environment(AppSettings.self) private var settings
+    @Environment(PlusStore.self) private var plus
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: AppTab = .home
@@ -111,6 +113,9 @@ struct MainTabView: View {
                 .tag(AppTab.insights)
         }
         .sheet(isPresented: $showQuickAdd) { QuickAddView() }
+        // Offered once, straight after the setup questions, when the plan is fresh.
+        .sheet(isPresented: Binding(get: { settings.plusOfferPending && !plus.isPlus },
+                                    set: { if !$0 { settings.plusOfferPending = false } })) { PaywallView() }
         .task { await auth.refreshProfile() }
     }
 }

@@ -14,6 +14,8 @@ enum ApplePayLogger {
         case skipped(card: String)
         /// Auto-add is switched off in Pebble.
         case paused
+        /// Auto-add is a Pebble Plus feature and Plus isn't active.
+        case needsPlus
     }
 
     enum LogError: Error, CustomLocalizedStringResourceConvertible {
@@ -31,6 +33,7 @@ enum ApplePayLogger {
         guard let amount = AutoLog.parseAmount(amountText), amount < 100_000_000 else {
             throw LogError.unreadableAmount(String(amountText.prefix(40)))
         }
+        guard settings.plusActive else { return .needsPlus }
         guard settings.applePayEnabled else { return .paused }
         let walletCard = remember(card: card, settings: settings, now: now)
         if let walletCard, !walletCard.isTracked { return .skipped(card: walletCard.name) }

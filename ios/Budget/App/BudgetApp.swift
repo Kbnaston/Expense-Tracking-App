@@ -9,6 +9,7 @@ struct BudgetApp: App {
     @State private var settings = AppSettings.shared
     @State private var lock = AppLock(settings: AppSettings.shared)
     @State private var auth = AuthService.shared
+    @State private var plus = PlusStore.shared
 
     var body: some Scene {
         WindowGroup {
@@ -16,6 +17,8 @@ struct BudgetApp: App {
                 .environment(settings)
                 .environment(lock)
                 .environment(auth)
+                .environment(plus)
+                .task { plus.start() }
                 .onOpenURL { url in GoogleSignInFlow.handle(url) }
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(Theme.accent)
