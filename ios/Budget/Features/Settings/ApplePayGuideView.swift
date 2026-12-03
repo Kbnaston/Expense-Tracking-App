@@ -7,9 +7,42 @@ struct ApplePayGuideView: View {
     /// The shared iCloud link to Pebble's ready-made shortcut.
     static let shortcutLink = URL(string: "https://www.icloud.com/shortcuts/7669184ef60843b2822e219d24b04e94")
 
+    /// The ready-made shortcut carries its own Wallet trigger, which needs iOS 27. On iOS 26
+    /// the trigger is dropped when it's added, so the amount and shop come through empty.
+    /// Those users either build the automation themselves or update iOS.
+    static var supportsReadyMadeShortcut: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-PebbleSimulateIOS26") { return false }
+        #endif
+        return ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
+    }
+
+    enum OlderIOSChoice: String, CaseIterable, Identifiable {
+        case manual = "Set it up myself"
+        case update = "Update to iOS 27"
+        var id: Self { self }
+    }
+
     @Environment(\.openURL) private var openURL
     @Environment(AppSettings.self) private var settings
     @Query(sort: \Account.name) private var accounts: [Account]
+    @State private var olderIOSChoice: OlderIOSChoice = .manual
+
+    /// iOS 26: build the Wallet automation by hand in Shortcuts.
+    private let manualSteps: [(String, String)] = [
+        ("Start a new automation", "Open Shortcuts, tap the **Automation** tab, then the **+** button."),
+        ("Choose Transaction", "Scroll down and tap **Transaction**. Leave every card and category ticked, choose **Run Immediately** and turn off **Notify When Run**. Tap **Next**."),
+        ("Add Pebble's action", "Tap **New Blank Automation**, then **Add Action**. Search for **Pebble** and tap **Log Apple Pay Purchase**."),
+        ("Fill in the amount", "Tap **Amount** and choose **Shortcut Input**. Then tap the blue **Shortcut Input** and change it to **Amount**."),
+        ("Fill in the shop and card", "Do the same for **Merchant** (pick **Merchant**) and **Card** (pick **Card or Pass**). Tap **Done**. You're set."),
+    ]
+
+    /// iOS 26: or update, then use the one-tap shortcut.
+    private let updateSteps: [(String, String)] = [
+        ("Update your iPhone", "Open the **Settings** app, then **General › Software Update**, and install iOS 27."),
+        ("Come back to Pebble", "Open this screen again. The one-tap shortcut appears here once you're on iOS 27."),
+    ]
 
     private let steps: [(String, String)] = [
         ("Add the shortcut", "Tap the button below, then **Add Shortcut**."),
@@ -50,50 +83,60 @@ struct ApplePayGuideView: View {
                 }
             }
 
-            Section("Set up in a few seconds") {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text("\(index + 1)")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
-                            .background(Theme.accent, in: Circle())
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(step.0).font(.body.weight(.semibold))
-                            Text(.init(step.1)).font(.subheadline).foregroundStyle(.secondary)
-                            // The last step happens in the Shortcuts app, so take them straight there.
-                            if index == steps.count - 1, let url = URL(string: "shortcuts://") {
-                                Button {
-                                    openURL(url)
-                                } label: {
-                                    Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
-                                        .font(.subheadline.weight(.semibold))
-                                }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                                .padding(.top, 4)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
+            if Self.supportsReadyMadeShortcut {
+                Section("Set up in a few seconds") {
+                    stepRows(steps, openShortcutsAt: steps.count - 1)
                 }
-            }
 
-            Section {
-                Button {
-                    if let url = Self.shortcutLink { openURL(url) }
-                } label: {
-                    Label("Add to Shortcuts", systemImage: "plus.app.fill")
-                        .font(.body.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+                Section {
+                    Button {
+                        if let url = Self.shortcutLink { openURL(url) }
+                    } label: {
+                        Label("Add to Shortcuts", systemImage: "plus.app.fill")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(Self.shortcutLink == nil)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    Text("It works with every card in your Wallet. Choose which cards to record, and their accounts, below.")
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(Self.shortcutLink == nil)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } footer: {
-                Text("It works with every card in your Wallet. Choose which cards to record, and their accounts, below.")
+            } else {
+                Section {
+                    Label {
+                        Text("The one-tap shortcut needs iOS 27, and this iPhone is on an older version. Choose how you'd like to set it up.")
+                    } icon: {
+                        Image(systemName: "info.circle.fill").foregroundStyle(Theme.accent)
+                    }
+                    .font(.subheadline)
+                    Picker("How to set up", selection: $olderIOSChoice.animation()) {
+                        ForEach(OlderIOSChoice.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .id(settings.accentTheme)
+                }
+
+                switch olderIOSChoice {
+                case .manual:
+                    Section {
+                        stepRows(manualSteps, openShortcutsAt: 0)
+                    } header: {
+                        Text("Set it up yourself, about a minute")
+                    } footer: {
+                        Text("It works with every card in your Wallet. Choose which cards to record, and their accounts, below.")
+                    }
+                case .update:
+                    Section {
+                        stepRows(updateSteps, openShortcutsAt: nil)
+                    } header: {
+                        Text("Update, then set up in one tap")
+                    } footer: {
+                        Text("Updating is free and keeps everything in Pebble. Back up your iPhone first if you can.")
+                    }
+                }
             }
 
             Section {
@@ -146,7 +189,7 @@ struct ApplePayGuideView: View {
                 Label("Transfers, cash and income also need adding yourself.", systemImage: "banknote")
                 Label("Nothing added after tapping in a shop? Check the shortcut's switch is on, Wallet can send notifications (Settings › Notifications › Wallet) and Wallet can use mobile data. Some banks send the payment to Wallet late, which can make it miss.", systemImage: "bell.badge")
                 Label("The first time it runs, Shortcuts may ask if the shortcut can use Pebble. Tap **Allow** (or **Always Allow**), otherwise Shortcuts blocks it and nothing reaches Pebble.", systemImage: "hand.raised")
-                Label("Shortcuts says the action isn't allowed or Pebble can't be found? Open Pebble once, then pay again. If it still fails, delete the shortcut and add it again with the button above.", systemImage: "arrow.clockwise")
+                Label("Shortcuts says the action isn't allowed or Pebble can't be found? Open Pebble once, then pay again. If it still fails, delete the shortcut or automation and set it up again.", systemImage: "arrow.clockwise")
             } header: {
                 Text("Good to know")
             }
@@ -162,6 +205,36 @@ struct ApplePayGuideView: View {
         .themedListBackground()
         .navigationTitle("Auto-add Apple Pay")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Numbered steps. `openShortcutsAt` adds an "Open Shortcuts" button under that step.
+    @ViewBuilder
+    private func stepRows(_ list: [(String, String)], openShortcutsAt: Int?) -> some View {
+        ForEach(Array(list.enumerated()), id: \.offset) { index, step in
+            HStack(alignment: .top, spacing: 12) {
+                Text("\(index + 1)")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Theme.accent, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(step.0).font(.body.weight(.semibold))
+                    Text(.init(step.1)).font(.subheadline).foregroundStyle(.secondary)
+                    if index == openShortcutsAt, let url = URL(string: "shortcuts://") {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .padding(.top, 4)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
     }
 }
 
