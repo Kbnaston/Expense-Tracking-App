@@ -175,7 +175,8 @@ enum BudgetAlertEngine {
             let month = MonthRange.interval(containing: now)
             let categories = (try? context.fetch(FetchDescriptor<BudgetCategory>())) ?? []
             for category in categories {
-                guard !category.isIncome, let limit = category.monthlyLimit, limit > 0 else { continue }
+                guard !category.isIncome, !AlertRules.skipsBudgetAlerts(categoryKey: category.key),
+                      let limit = category.monthlyLimit, limit > 0 else { continue }
                 let spent = category.spent(in: month)
                 if let level = AlertRules.level(spent: spent, limit: limit, warningThreshold: settings.budgetWarningThreshold) {
                     NotificationManager.shared.notifyBudget(category: category, spent: spent, limit: limit, level: level, month: now)

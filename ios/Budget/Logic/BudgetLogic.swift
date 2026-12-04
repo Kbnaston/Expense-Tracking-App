@@ -82,6 +82,12 @@ enum AlertRules {
         static func < (lhs: Level, rhs: Level) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
+    /// Fixed costs like rent and bills are meant to use their whole budget, so they never get
+    /// budget alerts: not on Home and not as notifications.
+    static func skipsBudgetAlerts(categoryKey: String?) -> Bool {
+        DefaultData.fixedCostKeys.contains(categoryKey ?? "")
+    }
+
     /// Which budget alert (if any) applies for this spend against its monthly limit.
     static func level(spent: Decimal, limit: Decimal, warningThreshold: Double) -> Level? {
         guard limit > 0 else { return nil }

@@ -69,6 +69,14 @@ final class BudgetLogicTests: XCTestCase {
         XCTAssertNil(AlertRules.level(spent: 50, limit: 0, warningThreshold: 0.8))
     }
 
+    func testFixedCostsSkipBudgetAlerts() {
+        for key in DefaultData.fixedCostKeys {
+            XCTAssertTrue(AlertRules.skipsBudgetAlerts(categoryKey: key), key)
+        }
+        XCTAssertFalse(AlertRules.skipsBudgetAlerts(categoryKey: "groceries"))
+        XCTAssertFalse(AlertRules.skipsBudgetAlerts(categoryKey: nil))
+    }
+
     func testRapidPurchaseBurst() {
         let t = date(2026, 5, 1, 14)
         XCTAssertTrue(AlertRules.hasRapidBurst([t, t.addingTimeInterval(120), t.addingTimeInterval(540)]))

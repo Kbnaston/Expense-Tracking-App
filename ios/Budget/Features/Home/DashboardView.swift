@@ -116,10 +116,12 @@ private struct DashboardContent: View {
         return max(days, 1)
     }
 
-    /// The category closest to (or furthest over) its limit, if any is past the warning line.
+    /// The everyday category closest to (or furthest over) its limit, if any is past the warning line.
+    /// Fixed costs like rent are left out: they're meant to use their whole budget.
     private var topAlert: (category: BudgetCategory, spent: Decimal, limit: Decimal)? {
         categories.compactMap { category -> (BudgetCategory, Decimal, Decimal)? in
-            guard !category.isIncome, let limit = category.monthlyLimit, limit > 0 else { return nil }
+            guard !category.isIncome, !AlertRules.skipsBudgetAlerts(categoryKey: category.key),
+                  let limit = category.monthlyLimit, limit > 0 else { return nil }
             let spent = category.spent(in: interval)
             return (spent / limit).doubleValue >= settings.budgetWarningThreshold ? (category, spent, limit) : nil
         }
